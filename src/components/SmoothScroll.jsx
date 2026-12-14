@@ -21,5 +21,5 @@ export default function SmoothScroll() {
     };
   }, []);
 
-  return <ReactLenis root ref={lenisRef} options={{ autoRaf: false, lerp: 0.09, anchors: { offset: -88 } }} />;
+  return <ReactLenis root ref={lenisRef} options={{ autoRaf: false, lerp: 0.075, wheelMultiplier: 0.95, smoothWheel: true, anchors: { offset: -88 } }} />;
 }
