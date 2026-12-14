@@ -13,9 +13,9 @@ import { coverUrl, findCoverId } from '../lib/openLibrary';
 /** Measures the open spread for this screen. Narrow screens get a single page. */
 function measure() {
   const wide = window.innerWidth >= 900;
-  const W = wide ? Math.min(1480, window.innerWidth * 0.96) : window.innerWidth * 0.96;
-  const H = Math.min(900, window.innerHeight * 0.92);
-  return { wide, W, H, pageW: wide ? W / 2 : W };
+  const W = wide ? Math.min(1184, window.innerWidth * 0.77) : window.innerWidth * 0.92;
+  const H = Math.min(720, window.innerHeight * 0.76);
+  return { wide, W, H, pageW: wide ? W / 2 : W, D: wide ? 30 : 22 };
 }
 
 /**
@@ -24,8 +24,26 @@ function measure() {
  *   left page  → your progress slider and quill (add a note)
  *   right page → the margins: every note unlocked up to where you are.
  */
+/**
+ * The page block's edges: thin striped "paper stack" faces standing out of the page
+ * plane (top, bottom and the outer fore-edge) so the book has real thickness in 3D.
+ */
+function PageEdges({ side, D }) {
+  const fore =
+    side === 'right'
+      ? { left: '100%', transformOrigin: '0% 50%', transform: 'rotateY(-90deg)' }
+      : { right: '100%', transformOrigin: '100% 50%', transform: 'rotateY(90deg)' };
+  return (
+    <>
+      <div className="page-edge-v absolute top-0 h-full" style={{ width: D, ...fore }} aria-hidden="true" />
+      <div className="page-edge-h absolute left-0 w-full" style={{ top: '100%', height: D, transformOrigin: '50% 0%', transform: 'rotateX(90deg)' }} aria-hidden="true" />
+      <div className="page-edge-h absolute left-0 w-full" style={{ bottom: '100%', height: D, transformOrigin: '50% 100%', transform: 'rotateX(-90deg)' }} aria-hidden="true" />
+    </>
+  );
+}
+
 export default function MagicBook({ book, from, m, onClosed }) {
-  const [{ wide, W, H, pageW }] = useState(measure);
+  const [{ wide, W, H, pageW, D }] = useState(measure);
   const [coverId, setCoverId] = useState(book.coverId ?? null);
   const rootRef = useRef(null);
   const tlRef = useRef(null);
@@ -64,6 +82,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
       const q = gsap.utils.selector(rootRef);
       const [stage, fly, lift, spread, cover, backdrop] = ['.mb-stage', '.mb-fly', '.mb-lift', '.mb-spread', '.mb-cover', '.mb-backdrop'].map((s) => q(s)[0]);
       const shift = wide ? -pageW / 2 : 0;
+      const TILT = wide ? 7 : 2; // pages rise from the spine like a real open book
 
       // Where the spine sits now, relative to the screen centre.
       const sx = from.left + from.width / 2 - window.innerWidth / 2;
@@ -72,15 +91,19 @@ export default function MagicBook({ book, from, m, onClosed }) {
 
       gsap.set(stage, { xPercent: -50, yPercent: -50 });
       gsap.set(spread, { x: shift, force3D: true });
-      gsap.set(cover, { rotationY: 0, z: 2, force3D: true });
-      gsap.set(q('.mb-left-page, .mb-left-content, .mb-right-content, .mb-close'), { autoAlpha: 0 });
+      gsap.set(cover, { rotationY: 0, z: D, force3D: true });
+      gsap.set(q('.mb-left-wrap'), { rotationY: TILT, transformOrigin: '100% 50%' });
+      gsap.set(q('.mb-right-wrap'), { rotationY: 0, transformOrigin: '0% 50%' });
+      gsap.set(q('.mb-left-wrap, .mb-left-content, .mb-right-content, .mb-close, .mb-shadow'), { autoAlpha: 0 });
 
       if (prefersReducedMotion()) {
         gsap.set(fly, { x: 0, y: 0, scale: 1, rotationY: 0 });
         gsap.set(spread, { x: 0 });
         gsap.set(cover, { autoAlpha: 0 });
+        gsap.set(q('.mb-spine-face'), { autoAlpha: 0 });
+        gsap.set(q('.mb-right-wrap'), { rotationY: -TILT });
         gsap.set(backdrop, { opacity: 1 });
-        gsap.set(q('.mb-left-page, .mb-left-content, .mb-right-content, .mb-close'), { autoAlpha: 1 });
+        gsap.set(q('.mb-left-wrap, .mb-left-content, .mb-right-content, .mb-close, .mb-shadow'), { autoAlpha: 1 });
         tlRef.current = gsap.timeline();
         return;
       }
@@ -114,10 +137,13 @@ export default function MagicBook({ book, from, m, onClosed }) {
         .add(() => castSparkles(window.innerWidth / 2, window.innerHeight / 2, 50, { spread: 4.5, up: 1.1 }), FLIGHT - 0.1)
         // The cover swings open as the flight finishes — no pause between the two.
         .addLabel('open', FLIGHT - 0.18)
+        .to(q('.mb-shadow'), { autoAlpha: 1, duration: 0.8, ease: 'sine.out' }, FLIGHT * 0.6)
         .to(cover, { rotationY: -180, duration: OPEN, ease: 'power2.inOut' }, 'open')
         .to(spread, { x: 0, duration: OPEN, ease: 'power2.inOut' }, 'open')
+        .to(q('.mb-right-wrap'), { rotationY: -TILT, duration: OPEN, ease: 'power2.inOut' }, 'open')
+        .to(q('.mb-spine-face'), { autoAlpha: 0, duration: 0.35 }, `open+=${OPEN * 0.25}`)
         .to(q('.mb-right-content'), { autoAlpha: 1, duration: 0.6, ease: 'sine.out' }, `open+=${OPEN * 0.45}`)
-        .set(q('.mb-left-page'), { autoAlpha: 1 }, `open+=${OPEN * 0.55}`) // hidden under the cover's back by now
+        .set(q('.mb-left-wrap'), { autoAlpha: 1 }, `open+=${OPEN * 0.55}`) // hidden under the cover's back by now
         .to(q('.mb-left-content'), { autoAlpha: 1, duration: 0.5, ease: 'sine.out' }, `open+=${OPEN * 0.9}`)
         .set(cover, { autoAlpha: 0 }, `open+=${OPEN}`)
         .to(q('.mb-close'), { autoAlpha: 1, duration: 0.4 }, `open+=${OPEN * 0.8}`)
@@ -176,38 +202,56 @@ export default function MagicBook({ book, from, m, onClosed }) {
     </div>
   );
 
-  const pageBase = 'absolute top-0 h-full overflow-hidden page-paper shadow-[inset_0_0_60px_rgba(0,0,0,0.55)]';
+  const boardBg = `radial-gradient(ellipse at 40% 30%, ${light} 0%, ${base} 50%, ${edge} 100%)`;
 
   return (
     <div ref={rootRef} className="book-content fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${book.title} — margins`}>
       <div className="mb-backdrop absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(60,40,15,0.55)_0%,rgba(14,10,22,0.9)_45%,rgba(3,3,8,0.97)_100%)] opacity-0" onClick={close} />
 
-      <div className="mb-stage absolute left-1/2 top-1/2" style={{ width: W, height: H, perspective: 2600 }}>
+      <div className="mb-stage absolute left-1/2 top-1/2" style={{ width: W, height: H, perspective: 2200 }}>
+        <div className="mb-shadow pointer-events-none absolute -bottom-16 left-[4%] right-[4%] h-28 bg-[radial-gradient(ellipse_at_center,rgba(0,0,0,0.75),transparent_70%)]" aria-hidden="true" />
         <div className="mb-fly preserve-3d relative h-full w-full">
           <div className="mb-lift preserve-3d absolute inset-0">
           <div className="mb-spread preserve-3d absolute inset-0">
 
             {wide && (
-              <div className={`mb-left-page ${pageBase} left-0 rounded-l-xl border-r border-black/40`} style={{ width: pageW }}>
-                <div className="mb-left-content thin-scroll h-full overflow-y-auto p-8 pr-10" data-lenis-prevent>
-                  {leftContent}
+              <div className="mb-left-wrap preserve-3d absolute left-0 top-0 h-full" style={{ width: pageW }}>
+                {/* back board (leather) peeking out around the page block */}
+                <div className="absolute -bottom-3 -left-4 -top-3 right-0 rounded-l-lg" style={{ background: boardBg, transform: 'translateZ(-3px)' }} aria-hidden="true" />
+                <div className="mb-paper page-left-paper absolute inset-0 overflow-hidden rounded-l-md">
+                  <div className="mb-left-content thin-scroll h-full overflow-y-auto p-8 pr-12" data-lenis-prevent>
+                    {leftContent}
+                  </div>
                 </div>
-                <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/50 to-transparent" aria-hidden="true" />
+                <PageEdges side="left" D={D} />
               </div>
             )}
 
-            <div className={`${pageBase} right-0 ${wide ? 'rounded-r-xl' : 'rounded-xl'}`} style={{ width: pageW }}>
-              <div className="mb-right-content thin-scroll h-full overflow-y-auto p-5 sm:p-8 sm:pl-10" data-lenis-prevent>
-                {!wide && <div className="mb-6">{leftContent}</div>}
-                {rightContent}
+            <div className="mb-right-wrap preserve-3d absolute right-0 top-0 h-full" style={{ width: pageW }}>
+              <div className={`absolute -bottom-3 -right-4 -top-3 ${wide ? 'left-0 rounded-r-lg' : '-left-4 rounded-lg'}`} style={{ background: boardBg, transform: 'translateZ(-3px)' }} aria-hidden="true" />
+              <div className={`mb-paper ${wide ? 'page-right-paper rounded-r-md' : 'page-single-paper rounded-md'} absolute inset-0 overflow-hidden`}>
+                <div className="mb-right-content thin-scroll h-full overflow-y-auto p-6 sm:p-8 sm:pl-12" data-lenis-prevent>
+                  {!wide && <div className="mb-6">{leftContent}</div>}
+                  {rightContent}
+                </div>
               </div>
-              {wide && <div className="pointer-events-none absolute inset-y-0 left-0 w-10 bg-gradient-to-r from-black/50 to-transparent" aria-hidden="true" />}
+              <PageEdges side="right" D={D} />
+            </div>
+
+            {/* Spine face: the leather spine you see while the closed book turns towards you */}
+            <div
+              className="mb-spine-face absolute top-0 h-full"
+              style={{ left: wide ? pageW : 0, width: D, background: `linear-gradient(90deg, ${edge}, ${light} 45%, ${base} 70%, ${edge})`, transformOrigin: '0% 50%', transform: 'rotateY(-90deg)' }}
+              aria-hidden="true"
+            >
+              <div className="absolute inset-x-0 top-[12%] h-1 bg-amber-300/60" />
+              <div className="absolute inset-x-0 bottom-[12%] h-1 bg-amber-300/60" />
             </div>
 
             {/* The cover: front = tooled leather, back = endpaper */}
             <div className="mb-cover preserve-3d absolute right-0 top-0 h-full" style={{ width: pageW, transformOrigin: '0% 50%' }}>
               <div
-                className="backface-hidden absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-r-xl p-8 text-center shadow-[0_30px_80px_rgba(0,0,0,0.7)]"
+                className="backface-hidden absolute -bottom-3 -right-4 -top-3 left-0 flex flex-col items-center justify-center overflow-hidden rounded-r-lg p-8 text-center shadow-[0_30px_80px_rgba(0,0,0,0.7)]"
                 style={{ background: `radial-gradient(ellipse at 40% 30%, ${light} 0%, ${base} 45%, ${edge} 100%)` }}
               >
                 <div className="pointer-events-none absolute inset-4 rounded-lg border-2 border-amber-300/50" aria-hidden="true" />
@@ -233,9 +277,9 @@ export default function MagicBook({ book, from, m, onClosed }) {
                 <div className="my-4 h-px w-24 bg-gradient-to-r from-transparent via-amber-300/80 to-transparent" />
                 <p className="font-serif text-lg italic text-amber-100/80">{book.author}</p>
               </div>
-              <div className="backface-hidden page-paper absolute inset-0 rounded-l-xl" style={{ transform: 'rotateY(180deg)' }} aria-hidden="true">
+              <div className="backface-hidden page-left-paper absolute inset-0 rounded-l-md" style={{ transform: 'rotateY(180deg)' }} aria-hidden="true">
                 <div className="absolute inset-0 flex items-center justify-center">
-                  <p className="font-display text-2xl text-amber-200/20">Ex Libris</p>
+                  <p className="font-display text-2xl text-[#8a6a3a]/40">Ex Libris</p>
                 </div>
               </div>
             </div>

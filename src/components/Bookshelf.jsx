@@ -17,8 +17,8 @@ export const SPINES = {
   slate: ['#121418', '#2c323d', '#4b5466'],
 };
 const SPINE_KEYS = Object.keys(SPINES);
-const ROW = 390; // px of book space per shelf
-const PLANK = 30; // px of wood under each row
+const ROW = 450; // px of book space per shelf
+const PLANK = 34; // px of wood under each row
 
 const hash = (s) => {
   let h = 0;
@@ -35,8 +35,8 @@ function spineStyle(book) {
   const h = hash(book.title);
   const [edge, base, light] = bookPalette(book);
   return {
-    width: Math.min(124, Math.max(66, Math.round(book.totalPages / 4.2))),
-    height: 300 + (h % 5) * 18,
+    width: Math.min(142, Math.max(76, Math.round(book.totalPages / 3.65))),
+    height: 345 + (h % 5) * 21,
     background: `linear-gradient(90deg, ${edge} 0%, ${base} 14%, ${light} 46%, ${base} 80%, ${edge} 100%)`,
   };
 }
@@ -76,7 +76,7 @@ export default function Bookshelf({ books, progressByBook, openId, onOpen, onAdd
   const existingKeys = new Set(books.map((b) => b.olKey).filter(Boolean));
 
   return (
-    <section aria-label="Your bookshelf" className="relative mx-auto mt-10 w-full max-w-[1760px] pb-24">
+    <section aria-label="Your bookshelf" className="relative mx-auto mt-10 w-full max-w-[1900px] pb-28">
       {/* Outer wooden frame with a gothic arch */}
       <div
         ref={caseRef}
@@ -91,7 +91,7 @@ export default function Bookshelf({ books, progressByBook, openId, onOpen, onAdd
         />
         {/* Back panel */}
         <div
-          className="relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#2a1d14_0%,#120c08_60%,#0b0705_100%)] px-3 pt-40 shadow-[inset_0_30px_80px_rgba(0,0,0,0.9)] sm:px-10"
+          className="relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#2a1d14_0%,#120c08_60%,#0b0705_100%)] px-4 pt-44 shadow-[inset_0_30px_80px_rgba(0,0,0,0.9)] sm:px-12"
           style={{ borderRadius: '50% 50% 14px 14px / 140px 140px 14px 14px' }}
         >
           {/* rose window in the arch */}
@@ -102,7 +102,7 @@ export default function Bookshelf({ books, progressByBook, openId, onOpen, onAdd
 
           {/* Shelves: each row of books sits on a plank painted by the repeating background */}
           <div
-            className="relative -mx-8 flex flex-wrap items-end justify-center gap-x-2 px-8 sm:gap-x-3"
+            className="relative -mx-8 flex flex-wrap items-end justify-center gap-x-3 px-8 sm:gap-x-4"
             role="list"
             style={{
               rowGap: PLANK,
@@ -153,11 +153,11 @@ export default function Bookshelf({ books, progressByBook, openId, onOpen, onAdd
                         <span className="block h-[3px] bg-amber-200/55" />
                         <span className="block h-px bg-amber-200/30" />
                       </span>
-                      <span className="line-clamp-2 max-h-[74%] rotate-180 px-1.5 text-center font-serif text-[1.3rem] leading-tight sm:text-[1.45rem] tracking-wide text-amber-50/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.7)] [writing-mode:vertical-rl]">
+                      <span className="line-clamp-2 max-h-[74%] rotate-180 px-1.5 text-center font-serif text-[1.5rem] leading-tight sm:text-[1.65rem] tracking-wide text-amber-50/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.7)] [writing-mode:vertical-rl]">
                         {book.title}
                       </span>
                       <span className="flex w-full flex-col items-center gap-1.5 px-2" aria-hidden="true">
-                        <span className="font-cinzel text-sm font-bold tracking-widest text-amber-100/75">
+                        <span className="font-cinzel text-base font-bold tracking-widest text-amber-100/75">
                           {book.author.split(/[\s&]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3)}
                         </span>
                         <span className="block h-px w-full bg-amber-200/30" />
@@ -174,7 +174,7 @@ export default function Bookshelf({ books, progressByBook, openId, onOpen, onAdd
             <div role="listitem" className="spine-in flex shrink-0 items-end" style={{ height: ROW }}>
               <button
                 onClick={() => setAdding(true)}
-                className="flex h-[330px] w-20 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-amber-200/25 text-amber-200/50 transition hover:-translate-y-3 hover:border-amber-300/70 hover:text-amber-200 hover:shadow-[0_0_28px_rgba(251,191,36,0.35)]"
+                className="flex h-[380px] w-24 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-amber-200/25 text-amber-200/50 transition hover:-translate-y-3 hover:border-amber-300/70 hover:text-amber-200 hover:shadow-[0_0_28px_rgba(251,191,36,0.35)]"
                 aria-label="Add books to the shelf"
               >
                 <Plus className="h-5 w-5" />
