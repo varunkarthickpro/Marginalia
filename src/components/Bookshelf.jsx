@@ -1,13 +1,12 @@
-import { useMemo, useRef, useState } from 'react';
-import { ArrowDown, Plus, Search, X } from 'lucide-react';
-import { useLenis } from 'lenis/react';
+import { useRef, useState } from 'react';
+import { Plus } from 'lucide-react';
 import AddBookModal from './AddBookModal';
-import SplitText from './reactbits/SplitText';
 import { fmtPct } from '../lib/format';
 import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
+import { castSparkles } from '../lib/sparkles';
 
-/* Leather-ish spine palettes: [shadow edge, base, highlight] */
-const SPINES = {
+/* Leather spine palettes: [shadow edge, base, highlight] */
+export const SPINES = {
   amber: ['#2a1806', '#6e3f0f', '#a8691b'],
   rose: ['#2a0a12', '#6b1a2c', '#9c3049'],
   teal: ['#06201e', '#0f4a45', '#1f7a70'],
@@ -18,6 +17,8 @@ const SPINES = {
   slate: ['#121418', '#2c323d', '#4b5466'],
 };
 const SPINE_KEYS = Object.keys(SPINES);
+const ROW = 300; // px of book space per shelf
+const PLANK = 26; // px of wood under each row
 
 const hash = (s) => {
   let h = 0;
@@ -25,241 +26,166 @@ const hash = (s) => {
   return h;
 };
 
-/** Deterministic spine look: width from page count, height & colour from the title. */
+/** Leather colours for a book (from its coverHue, else derived from the title). */
+export function bookPalette(book) {
+  return SPINES[book.coverHue] ?? SPINES[SPINE_KEYS[hash(book.title) % SPINE_KEYS.length]];
+}
+
 function spineStyle(book) {
   const h = hash(book.title);
-  const [edge, base, light] = SPINES[book.coverHue] ?? SPINES[SPINE_KEYS[h % SPINE_KEYS.length]];
+  const [edge, base, light] = bookPalette(book);
   return {
-    width: Math.min(104, Math.max(62, Math.round(book.totalPages / 4.6))),
-    height: 232 + (h % 5) * 14,
+    width: Math.min(92, Math.max(44, Math.round(book.totalPages / 6))),
+    height: 228 + (h % 5) * 14,
     background: `linear-gradient(90deg, ${edge} 0%, ${base} 14%, ${light} 46%, ${base} 80%, ${edge} 100%)`,
   };
 }
 
 /**
- * The shelf: books stand as spines on a wooden plank. Hover lifts a spine,
- * clicking pulls it out (GSAP) and glides the page down to its margins (Lenis).
+ * A tall gothic bookcase. Every book is a spine; as many shelves as needed.
+ * Clicking a spine hands its on-screen position to the MagicBook, which flies out from there.
  */
-export default function Bookshelf({ books, selectedId, progressByBook, onSelect, onAddBook }) {
-  const [query, setQuery] = useState('');
+export default function Bookshelf({ books, progressByBook, openId, onOpen, onAddBook }) {
   const [adding, setAdding] = useState(false);
-  const shelfRef = useRef(null);
-  const lenis = useLenis();
+  const caseRef = useRef(null);
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    return new Set(
-      books.filter((b) => !q || b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)).map((b) => b.id),
-    );
-  }, [books, query]);
-  const selected = books.find((b) => b.id === selectedId);
-
-  // Books drop onto the shelf one by one when it scrolls into view.
+  // Books drop onto their shelves, row by row, when the case first scrolls into view.
   useGSAP(
     () => {
       if (prefersReducedMotion()) return;
       gsap.from('.spine-in', {
-        y: -120,
+        y: -90,
         opacity: 0,
-        rotation: () => gsap.utils.random(-8, 8),
-        duration: 0.9,
+        rotation: () => gsap.utils.random(-10, 10),
+        duration: 0.8,
         ease: 'bounce.out',
-        stagger: 0.08,
-        scrollTrigger: { trigger: shelfRef.current, start: 'top 85%', once: true },
+        stagger: { each: 0.035, from: 'start' },
+        scrollTrigger: { trigger: caseRef.current, start: 'top 85%', once: true },
       });
     },
-    { scope: shelfRef },
+    { scope: caseRef },
   );
 
-  // Pull the selected book out of the row; push the others back in.
-  useGSAP(
-    () => {
-      const reduce = prefersReducedMotion();
-      gsap.to('.spine-pull', { y: 0, scale: 1, duration: reduce ? 0 : 0.45, ease: 'power3.out', overwrite: 'auto' });
-      if (selectedId) {
-        gsap.to(`.spine-pull[data-id="${selectedId}"]`, {
-          y: -26,
-          scale: 1.04,
-          duration: reduce ? 0 : 0.7,
-          ease: 'back.out(2.2)',
-          overwrite: 'auto',
-        });
-      }
-    },
-    { scope: shelfRef, dependencies: [selectedId, books.length] },
-  );
-
-  const goToMargins = () => lenis?.scrollTo('#margins', { offset: -88, duration: 1.4 });
-
-  function pick(id) {
-    onSelect(id);
-    // Let the pull-out animation start, then glide down to that book's margins.
-    setTimeout(goToMargins, 380);
+  function open(book, e) {
+    const body = e.currentTarget.querySelector('.spine-body');
+    const rect = body.getBoundingClientRect();
+    castSparkles(rect.left + rect.width / 2, rect.top + rect.height / 2, 40, { spread: 3.5, up: 1.4 });
+    onOpen(book.id, { left: rect.left, top: rect.top, width: rect.width, height: rect.height });
   }
 
+  const existingKeys = new Set(books.map((b) => b.olKey).filter(Boolean));
+
   return (
-    <section aria-labelledby="shelf-heading" className="pt-12">
-      <div className="mb-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.3em] text-amber-300/80">Your shelf</p>
-          <SplitText
-            tag="h1"
-            text="Pull a book from the shelf."
-            className="mt-2 font-serif text-4xl font-semibold leading-tight text-paper sm:text-5xl"
-            textAlign="left"
-            splitType="words"
-            effect="blur"
-            delay={70}
-            duration={1}
-            trigger="load"
-            hoverEffect="lift"
-          />
-          <p id="shelf-heading" className="mt-3 max-w-md text-sm text-stone-400">
-            Open any book to read its margins — every note up to where you are, nothing further.
-          </p>
-        </div>
-        <label className="relative block w-full sm:w-72">
-          <span className="sr-only">Search the shelf</span>
-          <Search className="pointer-events-none absolute left-3 top-1/2 z-10 h-4 w-4 -translate-y-1/2 text-stone-500" />
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search title or author…"
-            className="w-full rounded-full border border-white/10 bg-ink-950/60 py-2.5 pl-9 pr-9 text-sm text-paper backdrop-blur placeholder:text-stone-500 focus:border-amber-400/60 focus:outline-none focus:ring-2 focus:ring-amber-400/20"
-          />
-          {query && (
-            <button onClick={() => setQuery('')} className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-stone-500 hover:text-paper" aria-label="Clear search">
-              <X className="h-4 w-4" />
-            </button>
-          )}
-        </label>
-      </div>
-
-      {/* ── The bookcase ─────────────────────────────────────────── */}
-      <div ref={shelfRef} className="relative rounded-[28px] border border-white/[0.06] bg-gradient-to-b from-ink-900/70 to-ink-950/80 px-4 pt-2 shadow-[inset_0_30px_60px_-30px_rgba(0,0,0,0.9)] backdrop-blur-md sm:px-8" data-shelf>
-        {/* warm lamp glow on the back panel */}
-        <div className="pointer-events-none absolute inset-x-10 top-0 h-40 rounded-full bg-amber-500/10 blur-3xl" aria-hidden="true" />
-
-        <div className="relative flex items-end gap-1.5 overflow-x-auto overflow-y-visible px-2 pb-0 pt-28 [scrollbar-width:none] sm:gap-2.5 md:justify-center" role="list">
-          <div className="mr-3 shrink-0 self-end" aria-hidden="true">
-            <div className="h-28 w-3 rounded-t-sm bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700 shadow-[0_0_20px_rgba(251,191,36,0.25)]" />
-          </div>
-          {books.map((book) => {
-            const pct = progressByBook[book.id] ?? 0;
-            const style = spineStyle(book);
-            const active = book.id === selectedId;
-            const dimmed = !matches.has(book.id);
-            return (
-              <div key={book.id} role="listitem" className="spine-in shrink-0">
-                <button
-                  data-id={book.id}
-                  onClick={() => pick(book.id)}
-                  aria-pressed={active}
-                  aria-label={`${book.title} by ${book.author}, ${fmtPct(pct)} read. Open its margins.`}
-                  className={`spine-pull group relative block origin-bottom transition-opacity duration-300 focus:outline-none ${dimmed ? 'opacity-20' : ''}`}
-                  style={{ width: style.width }}
-                >
-                  {/* Hover card */}
-                  <span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-3 w-48 -translate-x-1/2 translate-y-2 rounded-xl border border-white/10 bg-ink-950/95 p-3 text-left opacity-0 shadow-2xl transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
-                    <span className="block font-serif text-sm text-paper">{book.title}</span>
-                    <span className="block text-xs text-stone-400">{book.author}</span>
-                    <span className="mt-2 flex items-center justify-between text-[0.7rem] text-stone-500">
-                      <span>{book.totalPages} pages</span>
-                      <span className="font-semibold text-amber-300">{fmtPct(pct)}</span>
-                    </span>
-                  </span>
-
-                  {/* Bookmark ribbon peeking out when you've started */}
-                  {pct > 0 && (
-                    <span
-                      className="absolute -top-5 right-2 z-0 h-10 w-2.5 bg-gradient-to-b from-amber-300 to-amber-600 [clip-path:polygon(0_0,100%_0,100%_100%,50%_82%,0_100%)]"
-                      aria-hidden="true"
-                    />
-                  )}
-
-                  <span
-                    className={`spine-body relative z-10 flex flex-col items-center justify-between rounded-[3px] py-3 transition-transform duration-300 ease-out group-hover:-translate-y-2 group-hover:-rotate-1 ${
-                      active ? 'ring-2 ring-amber-300/80 ring-offset-2 ring-offset-ink-950' : ''
-                    }`}
-                    style={{
-                      height: style.height,
-                      background: style.background,
-                      boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.07), 6px 0 14px -4px rgba(0,0,0,0.7)',
-                    }}
-                  >
-                    <span className="w-full space-y-1 px-1.5" aria-hidden="true">
-                      <span className="block h-[2px] bg-amber-200/50" />
-                      <span className="block h-px bg-amber-200/30" />
-                    </span>
-                    <span className="line-clamp-2 max-h-[70%] rotate-180 px-1 text-center font-serif text-base font-semibold leading-tight tracking-wide text-paper/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.6)] [writing-mode:vertical-rl]">
-                      {book.title}
-                    </span>
-                    <span className="flex w-full flex-col items-center gap-1 px-1.5" aria-hidden="true">
-                      <span className="text-[0.7rem] font-bold uppercase tracking-widest text-amber-100/70">
-                        {book.author.split(' ').map((w) => w[0]).join('').slice(0, 3)}
-                      </span>
-                      <span className="block h-px w-full bg-amber-200/30" />
-                      <span className="block h-[2px] w-full bg-amber-200/50" />
-                    </span>
-                    {/* reading progress, as a gilt line climbing the spine */}
-                    <span className="absolute bottom-0 left-0 w-[3px] rounded-full bg-amber-300/90 shadow-[0_0_8px_rgba(251,191,36,0.7)]" style={{ height: `${pct}%` }} aria-hidden="true" />
-                  </span>
-                </button>
-              </div>
-            );
-          })}
-
-          {/* Add-a-book slot */}
-          <div role="listitem" className="spine-in shrink-0">
-            <button
-              onClick={() => setAdding(true)}
-              className="group flex h-[240px] w-16 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-white/15 text-stone-500 transition hover:-translate-y-2 hover:border-amber-400/60 hover:text-amber-300"
-              aria-label="Add a book to the shelf"
-            >
-              <Plus className="h-5 w-5" />
-              <span className="rotate-180 text-xs font-medium tracking-widest [writing-mode:vertical-rl]">ADD A BOOK</span>
-            </button>
-          </div>
-
-          {/* Bookend */}
-          <div className="ml-3 shrink-0 self-end" aria-hidden="true">
-            <div className="h-28 w-3 rounded-t-sm bg-gradient-to-r from-amber-700 via-amber-400 to-amber-700 shadow-[0_0_20px_rgba(251,191,36,0.25)]" />
-          </div>
-        </div>
-
-        {/* The plank */}
-        <div className="relative -mx-4 sm:-mx-8" aria-hidden="true">
-          <div className="h-4 bg-gradient-to-b from-[#6b4526] to-[#4a2d17] shadow-[0_1px_0_rgba(255,220,170,0.25)_inset]" />
-          <div className="h-3 rounded-b-[28px] bg-gradient-to-b from-[#3a2312] to-[#22140a] shadow-[0_24px_40px_-12px_rgba(0,0,0,0.9)]" />
-        </div>
-      </div>
-
-      {/* Now reading strip */}
-      {selected && (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-ink-950/50 px-5 py-3 backdrop-blur">
-          <p className="text-sm text-stone-300">
-            <span className="text-stone-500">Off the shelf:</span>{' '}
-            <span className="font-serif text-base text-paper">{selected.title}</span>{' '}
-            <span className="text-stone-500">· {selected.author} · {fmtPct(progressByBook[selected.id] ?? 0)} read</span>
-          </p>
-          <button onClick={goToMargins} className="inline-flex items-center gap-1.5 rounded-full bg-amber-400 px-4 py-1.5 text-sm font-semibold text-ink-950 transition hover:bg-amber-300">
-            Read the margins <ArrowDown className="h-4 w-4" />
-          </button>
-        </div>
-      )}
-
-      {adding && (
-        <AddBookModal
-          initialTitle={matches.size === 0 ? query : ''}
-          onClose={() => setAdding(false)}
-          onSubmit={async (data) => {
-            await onAddBook(data);
-            setQuery('');
-            setAdding(false);
-            setTimeout(goToMargins, 500);
-          }}
+    <section aria-label="Your bookshelf" className="relative mx-auto mt-10 max-w-6xl pb-24">
+      {/* Outer wooden frame with a gothic arch */}
+      <div
+        ref={caseRef}
+        className="relative bg-gradient-to-b from-[#5a3a20] via-[#3c2512] to-[#24150a] p-3 shadow-[0_50px_120px_-30px_rgba(0,0,0,0.95),0_0_80px_-30px_rgba(251,191,36,0.25)] sm:p-4"
+        style={{ borderRadius: '50% 50% 22px 22px / 150px 150px 22px 22px' }}
+      >
+        {/* gilt inlay line */}
+        <div
+          className="pointer-events-none absolute inset-2 border border-amber-300/25 sm:inset-2.5"
+          style={{ borderRadius: '50% 50% 16px 16px / 144px 144px 16px 16px' }}
+          aria-hidden="true"
         />
-      )}
+        {/* Back panel */}
+        <div
+          className="relative overflow-hidden bg-[radial-gradient(ellipse_at_50%_0%,#2a1d14_0%,#120c08_60%,#0b0705_100%)] px-3 pt-36 shadow-[inset_0_30px_80px_rgba(0,0,0,0.9)] sm:px-8"
+          style={{ borderRadius: '50% 50% 14px 14px / 140px 140px 14px 14px' }}
+        >
+          {/* rose window in the arch */}
+          <div className="pointer-events-none absolute left-1/2 top-6 h-28 w-28 -translate-x-1/2 rounded-full border border-amber-300/20 bg-[radial-gradient(circle,rgba(251,191,36,0.18),transparent_70%)]" aria-hidden="true">
+            <div className="absolute inset-3 rounded-full border border-amber-300/15" />
+            <div className="absolute inset-[38%] rounded-full bg-amber-300/30 blur-[2px]" />
+          </div>
+
+          {/* Shelves: each row of books sits on a plank painted by the repeating background */}
+          <div
+            className="relative -mx-8 flex flex-wrap items-end justify-center gap-x-1.5 px-8 sm:gap-x-2"
+            role="list"
+            style={{
+              rowGap: PLANK,
+              paddingBottom: PLANK,
+              backgroundImage: `linear-gradient(to bottom, transparent 0, transparent ${ROW}px, #7a5030 ${ROW}px, #5b3a20 ${ROW + 6}px, #3a2312 ${ROW + 16}px, #1d1108 ${ROW + PLANK}px)`,
+              backgroundSize: `100% ${ROW + PLANK}px`,
+            }}
+          >
+            {books.map((book) => {
+              const pct = progressByBook[book.id] ?? 0;
+              const style = spineStyle(book);
+              const isOpen = book.id === openId;
+              return (
+                <div key={book.id} role="listitem" className="spine-in flex shrink-0 items-end" style={{ height: ROW }}>
+                  <button
+                    onClick={(e) => open(book, e)}
+                    aria-label={`Open ${book.title} by ${book.author}, ${fmtPct(pct)} read`}
+                    className={`group relative block focus:outline-none ${isOpen ? 'invisible' : ''}`}
+                    style={{ width: style.width }}
+                  >
+                    {/* Hover card */}
+                    <span className="pointer-events-none absolute bottom-full left-1/2 z-30 mb-3 w-52 -translate-x-1/2 translate-y-2 rounded-xl border border-amber-300/20 bg-[#120d0a]/95 p-3 text-left opacity-0 shadow-2xl transition duration-200 group-hover:translate-y-0 group-hover:opacity-100 group-focus-visible:translate-y-0 group-focus-visible:opacity-100">
+                      <span className="block font-serif text-[0.95rem] leading-snug text-amber-50">{book.title}</span>
+                      <span className="block text-xs text-stone-400">{book.author}</span>
+                      <span className="mt-2 flex items-center justify-between text-[0.7rem] text-stone-500">
+                        <span>{book.totalPages} pages</span>
+                        <span className="font-semibold text-amber-300">{fmtPct(pct)}</span>
+                      </span>
+                      <span className="mt-1 block font-cinzel text-[0.6rem] uppercase tracking-[0.25em] text-amber-200/50">Click to open</span>
+                    </span>
+
+                    {pct > 0 && (
+                      <span
+                        className="absolute -top-5 right-2 h-10 w-2.5 bg-gradient-to-b from-amber-300 to-amber-700 [clip-path:polygon(0_0,100%_0,100%_100%,50%_82%,0_100%)]"
+                        aria-hidden="true"
+                      />
+                    )}
+
+                    <span
+                      className="spine-body relative z-10 flex flex-col items-center justify-between rounded-[3px] py-3 transition duration-300 ease-out group-hover:-translate-y-3 group-hover:shadow-[0_0_28px_rgba(251,191,36,0.45)] group-focus-visible:-translate-y-3 group-focus-visible:ring-2 group-focus-visible:ring-amber-300"
+                      style={{
+                        height: style.height,
+                        background: style.background,
+                        boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.07), 6px 0 14px -4px rgba(0,0,0,0.75)',
+                      }}
+                    >
+                      <span className="w-full space-y-1 px-1.5" aria-hidden="true">
+                        <span className="block h-[2px] bg-amber-200/55" />
+                        <span className="block h-px bg-amber-200/30" />
+                      </span>
+                      <span className="line-clamp-2 max-h-[72%] rotate-180 px-1 text-center font-serif text-[0.95rem] leading-tight tracking-wide text-amber-50/95 [text-shadow:0_1px_2px_rgba(0,0,0,0.7)] [writing-mode:vertical-rl]">
+                        {book.title}
+                      </span>
+                      <span className="flex w-full flex-col items-center gap-1 px-1.5" aria-hidden="true">
+                        <span className="font-cinzel text-[0.62rem] font-bold tracking-widest text-amber-100/70">
+                          {book.author.split(/[\s&]+/).filter(Boolean).map((w) => w[0]).join('').slice(0, 3)}
+                        </span>
+                        <span className="block h-px w-full bg-amber-200/30" />
+                        <span className="block h-[2px] w-full bg-amber-200/55" />
+                      </span>
+                      <span className="absolute bottom-0 left-0 w-[3px] rounded-full bg-amber-300/90 shadow-[0_0_8px_rgba(251,191,36,0.7)]" style={{ height: `${pct}%` }} aria-hidden="true" />
+                    </span>
+                  </button>
+                </div>
+              );
+            })}
+
+            {/* Add-books slot */}
+            <div role="listitem" className="spine-in flex shrink-0 items-end" style={{ height: ROW }}>
+              <button
+                onClick={() => setAdding(true)}
+                className="flex h-[250px] w-16 flex-col items-center justify-center gap-3 rounded-[3px] border border-dashed border-amber-200/25 text-amber-200/50 transition hover:-translate-y-3 hover:border-amber-300/70 hover:text-amber-200 hover:shadow-[0_0_28px_rgba(251,191,36,0.35)]"
+                aria-label="Add books to the shelf"
+              >
+                <Plus className="h-5 w-5" />
+                <span className="rotate-180 font-cinzel text-[0.7rem] tracking-[0.3em] [writing-mode:vertical-rl]">ADD BOOKS</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {adding && <AddBookModal existingKeys={existingKeys} onClose={() => setAdding(false)} onSubmit={onAddBook} />}
     </section>
   );
 }

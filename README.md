@@ -56,12 +56,12 @@ stays in their own browser. The Express + PostgreSQL backend needs a Node host (
 6. Post a note — it’s anchored to your current %. Toggle **Private journal** to keep it to yourself.
 7. Open **Trope Lounges**, pick *Unreliable Narrator*, and join a lounge.
 
-## Look & feel
-- **Bookshelf** — books stand as leather spines on a wooden shelf (width from page count, gilt progress line, bookmark ribbon once started). Hover lifts a spine and shows a card; click pulls it out and glides you down to its margins.
-- **Open-book margins** — the chosen book opens (GSAP page-swing): left page holds your progress and pen, right page is ruled paper with the unlocked notes.
-- **Motion** — [GSAP](https://gsap.com) + ScrollTrigger for the shelf drop-in, book opening and note "page-slip" reveals as the slider unlocks them; [Lenis](https://github.com/darkroomengineering/lenis) smooth scrolling synced to GSAP's ticker.
-- **React Bits** — `SplitText` headings and `SpotlightCard` note/reader cards (source in `src/components/reactbits/`, from [reactbits.dev](https://reactbits.dev), MIT + Commons Clause).
-- **Vanta.js FOG** background — warm lamplight haze, lazy-loaded after first paint; static gradient for `prefers-reduced-motion`.
+## Look & feel — an enchanted library
+- **The page is only the bookshelf** — a gothic arched bookcase with as many shelves as you have books, under a centred, always-moving gold **Marginalia** logo, floating candles and a starry violet night (Vanta.js FOG).
+- **Wand cursor** — the pointer is a wand; it trails golden sparks and bursts on click.
+- **The book flies and opens** — click a spine: it rises out of the shelf, floats to the centre with a trail of sparks, turns its tooled-leather cover to you and swings open. Left page: progress slider + quill. Right page: the margins (unlocked notes). Close it and it flies back to its slot.
+- **Open Library** — "Add books" searches [openlibrary.org](https://openlibrary.org) live (title, author, pages, cover); add one or *Add all* results. Covers are fetched for every book and shown on the cover.
+- **Motion stack** — [GSAP](https://gsap.com) (flight timeline, shelf drop-in, logo wave, note reveals), [Lenis](https://github.com/darkroomengineering/lenis) smooth scroll on GSAP's ticker, [React Bits](https://reactbits.dev) `SplitText` + `SpotlightCard`, Vanta.js lazy-loaded. Everything respects `prefers-reduced-motion`.
 
 ## Features
 - **Strict spoiler gating** — public notes show only when `note.progress_pct <= your progress_pct`.

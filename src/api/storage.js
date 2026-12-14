@@ -4,7 +4,7 @@
  */
 import { buildSeed } from '../data/seed';
 
-const STORAGE_KEY = 'marginalia:v1';
+const STORAGE_KEY = 'marginalia:v2'; // v2: bigger library + Open Library cover ids
 
 export function loadDb() {
   try {

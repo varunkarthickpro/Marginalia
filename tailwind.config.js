@@ -4,7 +4,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        serif: ['Fraunces', 'Georgia', 'serif'],
+        serif: ['"IM Fell English"', 'Fraunces', 'Georgia', 'serif'],
+        cinzel: ['Cinzel', 'Georgia', 'serif'],
+        display: ['"Cinzel Decorative"', 'Cinzel', 'Georgia', 'serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       colors: {

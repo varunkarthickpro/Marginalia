@@ -39,6 +39,8 @@ const toBook = (r) => ({
   author: r.author,
   totalPages: r.total_pages,
   coverHue: r.cover_hue,
+  coverId: r.cover_id ?? null,
+  olKey: r.ol_key ?? null,
   tropes: r.tropes ?? [],
   addedBy: r.added_by,
   createdAt: r.created_at,
@@ -143,9 +145,11 @@ export function createApp(pool) {
     if (!Number.isInteger(pages) || pages < 1 || pages > 20000) {
       throw new HttpError(400, 'Total pages must be a whole number between 1 and 20,000.');
     }
+    const coverId = Number.isInteger(req.body?.coverId) ? req.body.coverId : null;
+    const olKey = typeof req.body?.olKey === 'string' && /^\/works\/OL\d+W$/.test(req.body.olKey) ? req.body.olKey : null;
     const { rows } = await pool.query(
-      'INSERT INTO books (title, author, total_pages, added_by) VALUES ($1,$2,$3,$4) RETURNING *',
-      [title, author, pages, req.user.id],
+      'INSERT INTO books (title, author, total_pages, cover_id, ol_key, added_by) VALUES ($1,$2,$3,$4,$5,$6) RETURNING *',
+      [title, author, pages, coverId, olKey, req.user.id],
     );
     await pool.query('INSERT INTO reading_progress (user_id, book_id, progress_pct) VALUES ($1,$2,0)', [req.user.id, rows[0].id]);
     res.status(201).json(toBook({ ...rows[0], my_progress: 0, tropes: [] }));

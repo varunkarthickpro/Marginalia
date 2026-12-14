@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 import { prefersReducedMotion } from '../lib/motion';
 
 /**
- * Full-screen Vanta.js FOG behind the app: a slow, warm amber haze drifting
- * through charcoal — like lamplight in a library. Static gradient fallback
+ * Full-screen Vanta.js FOG behind the app: violet night mist with warm
+ * candlelight, under two layers of twinkling stars. Static gradient fallback
  * for reduced-motion users or if WebGL is unavailable.
  */
 export default function VantaBackdrop() {
@@ -29,13 +29,14 @@ export default function VantaBackdrop() {
         gyroControls: false,
         minHeight: 200,
         minWidth: 200,
-        highlightColor: 0x6b4512,
-        midtoneColor: 0x1c1e26,
-        lowlightColor: 0x101218,
-        baseColor: 0x0c0d10,
-        blurFactor: 0.6,
-        speed: 0.7,
-        zoom: 0.7,
+        // Enchanted night: violet mist with a warm candle glow
+        highlightColor: 0x5a3a12,
+        midtoneColor: 0x2a1f4a,
+        lowlightColor: 0x0d1024,
+        baseColor: 0x07080f,
+        blurFactor: 0.65,
+        speed: 0.6,
+        zoom: 0.65,
       });
       } catch {
         /* no WebGL — the CSS gradient below stays visible */
@@ -51,10 +52,12 @@ export default function VantaBackdrop() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10">
       <div
         ref={ref}
-        className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,rgba(180,116,30,0.18),transparent_55%),radial-gradient(ellipse_at_85%_80%,rgba(120,80,20,0.12),transparent_50%)]"
+        className="absolute inset-0 bg-[radial-gradient(ellipse_at_20%_10%,rgba(90,58,160,0.22),transparent_55%),radial-gradient(ellipse_at_85%_80%,rgba(180,116,30,0.14),transparent_50%)]"
       />
+      <div className="starfield absolute inset-0" />
+      <div className="starfield layer-2 absolute inset-0" />
       {/* Vignette keeps text contrast high over the moving fog */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(12,13,16,0.25)_0%,rgba(12,13,16,0.7)_65%,rgba(12,13,16,0.95)_100%)]" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(7,8,15,0.15)_0%,rgba(7,8,15,0.6)_65%,rgba(7,8,15,0.95)_100%)]" />
     </div>
   );
 }

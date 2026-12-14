@@ -27,7 +27,7 @@ export const localAdapter = {
   },
 
   /** POST /books */
-  async createBook({ title, author, totalPages }) {
+  async createBook({ title, author, totalPages, coverId, olKey }) {
     const t = String(title ?? '').trim();
     const a = String(author ?? '').trim();
     const pages = Number(totalPages);
@@ -42,6 +42,8 @@ export const localAdapter = {
       author: a,
       totalPages: pages,
       coverHue: null, // UI derives a colour from the title
+      coverId: Number.isInteger(coverId) ? coverId : null, // Open Library cover id
+      olKey: typeof olKey === 'string' ? olKey : null, // Open Library work key, e.g. /works/OL27448W
       tropes: [],
       addedBy: CURRENT_USER.id,
       createdAt: new Date().toISOString(),

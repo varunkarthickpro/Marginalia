@@ -14,7 +14,7 @@ Auth is a simple session cookie (`mrg_uid`); requests without one act as the see
 | GET | `/session` | – | `{ id, username }` |
 | POST | `/session` | `{ username }` | find-or-create user, sets the cookie |
 | GET | `/books` | – | `Book[]` each with `myProgress` |
-| POST | `/books` | `{ title, author, totalPages }` | `Book` |
+| POST | `/books` | `{ title, author, totalPages, coverId?, olKey? }` (cover/key from Open Library) | `Book` |
 | PUT | `/books/:id/progress` | `{ progress_pct }` | `{ bookId, progress }` |
 | GET | `/books/:id/notes` | `?progress=42.5` (optional) | `{ visible: Note[], lockedCount, nextUnlockAt }` |
 | POST | `/books/:id/notes` | `{ text, mood, visibility, progressPct? }` | `Note` (anchored to `progressPct`, else the stored progress) |

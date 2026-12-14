@@ -106,8 +106,6 @@ export function useMarginalia() {
     const book = await api.createBook(data);
     setBooks((bs) => [...bs, book]);
     setProgressByBook((p) => ({ ...p, [book.id]: 0 }));
-    setSelectedBookId(book.id);
-    api.updatePrefs({ selectedBookId: book.id });
     return book;
   }, []);
 

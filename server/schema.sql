@@ -13,6 +13,8 @@ CREATE TABLE books (
   author       TEXT NOT NULL,
   total_pages  INTEGER NOT NULL CHECK (total_pages BETWEEN 1 AND 20000),
   cover_hue    TEXT,
+  cover_id     INTEGER,               -- Open Library cover id (covers.openlibrary.org/b/id/<id>-M.jpg)
+  ol_key       TEXT,                  -- Open Library work key, e.g. /works/OL27448W
   added_by     TEXT,
   created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
