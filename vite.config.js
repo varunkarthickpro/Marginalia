@@ -3,6 +3,8 @@ import { defineConfig } from 'vite';
 
 // https://vite.dev/config/
 export default defineConfig({
+  // GitHub Pages serves the app from /<repo>/ — the deploy workflow sets VITE_BASE.
+  base: process.env.VITE_BASE || '/',
   plugins: [react()],
   server: {
     // In "server" mode (npm run dev:full) the app calls /api, which Vite forwards

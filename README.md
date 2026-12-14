@@ -41,6 +41,12 @@ npm start                # Express serves the API and dist/ on PORT (default 400
 npm run test:api         # 12 API tests against a real Postgres (resets the DB to the seed)
 ```
 
+## Live demo
+**https://varunkarthickpro.github.io/Marginalia/** — deployed by GitHub Actions on every push to `main`
+(`.github/workflows/deploy.yml`: API tests against Postgres → build → GitHub Pages).
+GitHub Pages only hosts static files, so the live demo runs in offline mode: each visitor's data
+stays in their own browser. The Express + PostgreSQL backend needs a Node host (Render, Railway, Fly.io…).
+
 ## Try this first
 1. **Project Hail Mary** opens at 20%: 4 notes visible, banner says *“10 notes locked ahead”*.
 2. Drag the slider to 0% → only your private journal note remains.
