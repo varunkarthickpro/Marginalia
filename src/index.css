@@ -1,0 +1,53 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-ink-950 text-paper font-sans antialiased; }
+  ::selection { background: rgba(251, 191, 36, 0.35); }
+}
+
+/* ---------- Progress slider ---------- */
+.progress-range {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 8px;
+  border-radius: 9999px;
+  /* --fill is set inline from React so the track fills up to the thumb */
+  background: linear-gradient(to right, #d97706 0%, #fbbf24 var(--fill), #2a2e38 var(--fill));
+  outline: none;
+  cursor: pointer;
+}
+.progress-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 9999px;
+  background: #f4efe6;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.15);
+  transition: box-shadow 0.15s;
+}
+.progress-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #f4efe6;
+  border: 3px solid #f59e0b;
+  box-shadow: 0 0 0 5px rgba(245, 158, 11, 0.15);
+}
+.progress-range:focus-visible::-webkit-slider-thumb,
+.progress-range:active::-webkit-slider-thumb { box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.3); }
+
+/* ---------- Small motion helpers ---------- */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.animate-rise { animation: rise 0.35s ease-out both; }
+
+@keyframes glow { 0% { box-shadow: 0 0 0 0 rgba(251,191,36,.45); } 100% { box-shadow: 0 0 0 14px rgba(251,191,36,0); } }
+.animate-glow { animation: glow 1.2s ease-out 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise, .animate-glow { animation: none; }
+}

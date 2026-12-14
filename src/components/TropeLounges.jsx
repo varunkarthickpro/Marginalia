@@ -1,0 +1,182 @@
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, Plus, Telescope, Users } from 'lucide-react';
+import { api } from '../api';
+import { TROPES } from '../data/seed';
+import { avatarColor, fmtPct, timeAgo } from '../lib/format';
+import BookCover from './BookCover';
+
+/**
+ * Micro-Trope Lounges: filter active readers by niche vibes and see what
+ * they're reading and how far along they are. No note content is shown here,
+ * so the lounge can never leak spoilers.
+ */
+export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
+  const [readers, setReaders] = useState([]);
+  const [myTropes, setMyTropes] = useState([]);
+  const [active, setActive] = useState('all');
+  const [sort, setSort] = useState('recent');
+
+  const load = useCallback(async () => {
+    const [rows, prefs] = await Promise.all([api.listReaders(), api.getPrefs()]);
+    setReaders(rows);
+    setMyTropes(prefs.myTropes ?? []);
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load, refreshKey]);
+
+  const counts = useMemo(() => {
+    const c = Object.fromEntries(TROPES.map((t) => [t, 0]));
+    readers.forEach((r) => r.tropes.forEach((t) => { if (t in c) c[t] += 1; }));
+    return c;
+  }, [readers]);
+
+  const shown = useMemo(() => {
+    const list = active === 'all' ? readers : readers.filter((r) => r.tropes.includes(active));
+    return [...list].sort((a, b) =>
+      sort === 'progress' ? b.progress - a.progress : new Date(b.updatedAt) - new Date(a.updatedAt),
+    );
+  }, [readers, active, sort]);
+
+  async function toggleJoin(trope) {
+    const next = myTropes.includes(trope) ? myTropes.filter((t) => t !== trope) : [...myTropes, trope];
+    await api.updatePrefs({ myTropes: next });
+    load();
+  }
+
+  const joined = active !== 'all' && myTropes.includes(active);
+
+  return (
+    <div className="pt-8">
+      <div className="flex flex-col gap-1">
+        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">
+          <Users className="h-4 w-4" /> Micro-Trope Lounges
+        </h2>
+        <p className="font-serif text-2xl text-paper">Find readers who share your vibe</p>
+        <p className="text-sm text-stone-400">See what people in your niche are reading right now — and how far along they are. No spoilers, just company.</p>
+      </div>
+
+      {/* Trope chips */}
+      <div className="mt-6 flex flex-wrap gap-2" role="tablist" aria-label="Filter by trope">
+        <TropeChip label="All lounges" count={readers.length} active={active === 'all'} onClick={() => setActive('all')} />
+        {TROPES.map((t) => (
+          <TropeChip key={t} label={t} count={counts[t]} active={active === t} joined={myTropes.includes(t)} onClick={() => setActive(t)} />
+        ))}
+      </div>
+
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-700 bg-ink-900/60 px-4 py-3">
+        <p className="text-sm text-stone-300">
+          {active === 'all' ? (
+            <>Showing <strong className="text-paper">{shown.length}</strong> active readers across all lounges.</>
+          ) : (
+            <><strong className="text-paper">{shown.length}</strong> {shown.length === 1 ? 'reader' : 'readers'} in <span className="text-amber-300">{active}</span></>
+          )}
+        </p>
+        <div className="flex items-center gap-2">
+          <label className="text-xs text-stone-400">
+            Sort{' '}
+            <select value={sort} onChange={(e) => setSort(e.target.value)} className="ml-1 rounded-md border border-ink-700 bg-ink-950 px-2 py-1 text-xs text-paper focus:outline-none">
+              <option value="recent">Recently active</option>
+              <option value="progress">Furthest along</option>
+            </select>
+          </label>
+          {active !== 'all' && (
+            <button
+              onClick={() => toggleJoin(active)}
+              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+                joined ? 'bg-ink-700 text-paper hover:bg-ink-600' : 'bg-amber-400 text-ink-950 hover:bg-amber-300'
+              }`}
+            >
+              {joined ? <><Check className="h-3.5 w-3.5" /> Joined</> : <><Plus className="h-3.5 w-3.5" /> Join lounge</>}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {shown.length === 0 ? (
+        <div className="mt-6 rounded-2xl border border-dashed border-ink-700 p-10 text-center">
+          <Telescope className="mx-auto h-6 w-6 text-stone-600" />
+          <p className="mt-3 font-serif text-lg text-stone-300">This lounge is quiet right now.</p>
+          <p className="mt-1 text-sm text-stone-500">Join it and you’ll be the first reader here.</p>
+        </div>
+      ) : (
+        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {shown.map((r) => (
+            <ReaderCard key={r.id} reader={r} selectedBook={selectedBook} myProgress={myProgress} />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function TropeChip({ label, count, active, joined, onClick }) {
+  return (
+    <button
+      role="tab"
+      aria-selected={active}
+      onClick={onClick}
+      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 transition ${
+        active ? 'bg-amber-400/15 text-amber-200 ring-amber-400/40' : 'bg-ink-900 text-stone-300 ring-ink-700 hover:ring-ink-600'
+      }`}
+    >
+      {joined && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="joined" />}
+      {label}
+      <span className="text-xs tabular-nums text-stone-500">{count}</span>
+    </button>
+  );
+}
+
+function ReaderCard({ reader, selectedBook, myProgress }) {
+  const sameBook = !reader.isMe && selectedBook && reader.bookId === selectedBook.id;
+  const diff = sameBook ? Math.round(reader.progress - myProgress) : 0;
+
+  return (
+    <article className={`animate-rise rounded-2xl border bg-ink-900 p-5 ${reader.isMe ? 'border-amber-400/40' : 'border-ink-700'}`}>
+      <header className="flex items-center gap-3">
+        <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ${avatarColor(reader.username)}`} aria-hidden="true">
+          {reader.username[0]?.toUpperCase()}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-medium text-paper">{reader.isMe ? 'You' : reader.username}</p>
+          <p className="text-xs text-stone-500">active {timeAgo(reader.updatedAt)}</p>
+        </div>
+      </header>
+
+      {reader.book ? (
+        <div className="mt-4 flex items-center gap-3">
+          <BookCover book={reader.book} size="sm" />
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-serif text-paper">{reader.book.title}</p>
+            <p className="truncate text-xs text-stone-400">{reader.book.author}</p>
+          </div>
+        </div>
+      ) : (
+        <p className="mt-4 text-sm text-stone-500">Between books</p>
+      )}
+
+      <div className="mt-4">
+        <div className="flex items-center justify-between text-xs">
+          <span className="text-stone-400">Progress</span>
+          <span className="font-semibold tabular-nums text-amber-300">{fmtPct(reader.progress)}</span>
+        </div>
+        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-700">
+          <div className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${reader.progress}%` }} />
+        </div>
+        {sameBook && (
+          <p className="mt-2 text-xs text-stone-400">
+            Same book as you ·{' '}
+            {diff === 0 ? 'right beside you' : diff > 0 ? `${diff}% ahead` : `${Math.abs(diff)}% behind`}
+          </p>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap gap-1.5">
+        {reader.tropes.map((t) => (
+          <span key={t} className="rounded-full bg-ink-800 px-2 py-0.5 text-[0.7rem] text-stone-300">{t}</span>
+        ))}
+      </div>
+    </article>
+  );
+}
