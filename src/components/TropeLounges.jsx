@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, Plus, Telescope, Users } from 'lucide-react';
 import { api } from '../api';
 import { TROPES } from '../data/seed';
 import { avatarColor, fmtPct, timeAgo } from '../lib/format';
 import BookCover from './BookCover';
+import SpotlightCard from './reactbits/SpotlightCard';
+import SplitText from './reactbits/SplitText';
+import { gsap, prefersReducedMotion, useGSAP } from '../lib/motion';
 
 /**
  * Micro-Trope Lounges: filter active readers by niche vibes and see what
@@ -15,6 +18,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
   const [myTropes, setMyTropes] = useState([]);
   const [active, setActive] = useState('all');
   const [sort, setSort] = useState('recent');
+  const gridRef = useRef(null);
 
   const load = useCallback(async () => {
     const [rows, prefs] = await Promise.all([api.listReaders(), api.getPrefs()]);
@@ -39,6 +43,17 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
     );
   }, [readers, active, sort]);
 
+  // Re-deal the reader cards whenever the lounge or sort changes; bars fill to each reader's %.
+  const dealKey = `${active}|${sort}|${shown.length}`;
+  useGSAP(
+    () => {
+      if (prefersReducedMotion() || !shown.length) return;
+      gsap.from('.reader-card', { y: 40, opacity: 0, rotation: () => gsap.utils.random(-3, 3), duration: 0.7, ease: 'power3.out', stagger: 0.06, clearProps: 'transform,opacity' });
+      gsap.from('.reader-bar', { scaleX: 0, transformOrigin: 'left center', duration: 1.1, ease: 'power2.out', stagger: 0.06, delay: 0.2 });
+    },
+    { scope: gridRef, dependencies: [dealKey] },
+  );
+
   async function toggleJoin(trope) {
     const next = myTropes.includes(trope) ? myTropes.filter((t) => t !== trope) : [...myTropes, trope];
     await api.updatePrefs({ myTropes: next });
@@ -48,12 +63,22 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
   const joined = active !== 'all' && myTropes.includes(active);
 
   return (
-    <div className="pt-8">
+    <div className="pt-12">
       <div className="flex flex-col gap-1">
         <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">
           <Users className="h-4 w-4" /> Micro-Trope Lounges
         </h2>
-        <p className="font-serif text-2xl text-paper">Find readers who share your vibe</p>
+        <SplitText
+          tag="h1"
+          text="Find readers who share your vibe."
+          className="font-serif text-4xl font-semibold leading-tight text-paper sm:text-5xl"
+          textAlign="left"
+          splitType="words"
+          effect="blur"
+          delay={70}
+          trigger="load"
+          hoverEffect="lift"
+        />
         <p className="text-sm text-stone-400">See what people in your niche are reading right now — and how far along they are. No spoilers, just company.</p>
       </div>
 
@@ -65,7 +90,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-ink-700 bg-ink-900/60 px-4 py-3">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-ink-950/50 px-4 py-3 backdrop-blur">
         <p className="text-sm text-stone-300">
           {active === 'all' ? (
             <>Showing <strong className="text-paper">{shown.length}</strong> active readers across all lounges.</>
@@ -101,7 +126,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
           <p className="mt-1 text-sm text-stone-500">Join it and you’ll be the first reader here.</p>
         </div>
       ) : (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div ref={gridRef} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((r) => (
             <ReaderCard key={r.id} reader={r} selectedBook={selectedBook} myProgress={myProgress} />
           ))}
@@ -118,7 +143,7 @@ function TropeChip({ label, count, active, joined, onClick }) {
       aria-selected={active}
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 transition ${
-        active ? 'bg-amber-400/15 text-amber-200 ring-amber-400/40' : 'bg-ink-900 text-stone-300 ring-ink-700 hover:ring-ink-600'
+        active ? 'bg-amber-400/15 text-amber-200 ring-amber-400/40' : 'bg-ink-950/60 text-stone-300 ring-white/10 backdrop-blur hover:ring-white/20'
       }`}
     >
       {joined && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="joined" />}
@@ -133,7 +158,17 @@ function ReaderCard({ reader, selectedBook, myProgress }) {
   const diff = sameBook ? Math.round(reader.progress - myProgress) : 0;
 
   return (
-    <article className={`animate-rise rounded-2xl border bg-ink-900 p-5 ${reader.isMe ? 'border-amber-400/40' : 'border-ink-700'}`}>
+    <SpotlightCard
+      className="reader-card !rounded-2xl !p-5"
+      spotlightColor="#fbbf24"
+      intensity={0.14}
+      borderGlow={0.7}
+      style={{
+        '--spotlight-card-surface': 'rgba(16,18,23,0.8)',
+        '--spotlight-card-border': reader.isMe ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.07)',
+      }}
+    >
+    <article>
       <header className="flex items-center gap-3">
         <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ${avatarColor(reader.username)}`} aria-hidden="true">
           {reader.username[0]?.toUpperCase()}
@@ -162,7 +197,7 @@ function ReaderCard({ reader, selectedBook, myProgress }) {
           <span className="font-semibold tabular-nums text-amber-300">{fmtPct(reader.progress)}</span>
         </div>
         <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-700">
-          <div className="h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${reader.progress}%` }} />
+          <div className="reader-bar h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${reader.progress}%` }} />
         </div>
         {sameBook && (
           <p className="mt-2 text-xs text-stone-400">
@@ -178,5 +213,6 @@ function ReaderCard({ reader, selectedBook, myProgress }) {
         ))}
       </div>
     </article>
+    </SpotlightCard>
   );
 }

@@ -35,7 +35,7 @@ export default function ProgressController({ book, progress, onChange, unlockedM
   const nudge = (delta) => onChange(Math.min(100, Math.max(0, Math.round(progress) + delta)));
 
   return (
-    <section aria-labelledby="progress-heading" className="rounded-2xl border border-ink-700 bg-ink-900 p-5 sm:p-6">
+    <section aria-labelledby="progress-heading" className="rounded-2xl border border-white/[0.06] bg-ink-950/50 p-5 sm:p-6">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <h2 id="progress-heading" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">

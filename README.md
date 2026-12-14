@@ -1,4 +1,4 @@
-# Marginalia — A Progress-Based, Spoiler-Free Reading Companion
+# Marginalia
 
 Track how far you are through a physical book, e-book or audiobook, jot down margin notes,
 and read notes from other readers — **but only the ones written at or before your current
@@ -56,6 +56,13 @@ stays in their own browser. The Express + PostgreSQL backend needs a Node host (
 6. Post a note — it’s anchored to your current %. Toggle **Private journal** to keep it to yourself.
 7. Open **Trope Lounges**, pick *Unreliable Narrator*, and join a lounge.
 
+## Look & feel
+- **Bookshelf** — books stand as leather spines on a wooden shelf (width from page count, gilt progress line, bookmark ribbon once started). Hover lifts a spine and shows a card; click pulls it out and glides you down to its margins.
+- **Open-book margins** — the chosen book opens (GSAP page-swing): left page holds your progress and pen, right page is ruled paper with the unlocked notes.
+- **Motion** — [GSAP](https://gsap.com) + ScrollTrigger for the shelf drop-in, book opening and note "page-slip" reveals as the slider unlocks them; [Lenis](https://github.com/darkroomengineering/lenis) smooth scrolling synced to GSAP's ticker.
+- **React Bits** — `SplitText` headings and `SpotlightCard` note/reader cards (source in `src/components/reactbits/`, from [reactbits.dev](https://reactbits.dev), MIT + Commons Clause).
+- **Vanta.js FOG** background — warm lamplight haze, lazy-loaded after first paint; static gradient for `prefers-reduced-motion`.
+
 ## Features
 - **Strict spoiler gating** — public notes show only when `note.progress_pct <= your progress_pct`.
 - **Locked teaser** — count of hidden notes ahead + next unlock point, never their contents.
@@ -102,4 +109,4 @@ the next unlock position.
 Not production-ready yet: sessions are a demo cookie with no password. Add real auth before deploying publicly.
 
 ## Tech
-React 19 · Vite · Tailwind CSS 3 · lucide-react · Express 5 · PostgreSQL 16 (pg) · localStorage fallback
+React 19 · Vite · Tailwind CSS 3 · lucide-react · GSAP · Lenis · Vanta.js (three r134) · React Bits · Express 5 · PostgreSQL 16 (pg) · localStorage fallback

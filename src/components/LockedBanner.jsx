@@ -14,7 +14,7 @@ export default function LockedBanner({ lockedCount, nextUnlockAt, progress }) {
     );
   }
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-ink-700 bg-ink-900/70 px-4 py-3 text-sm">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-white/[0.08] bg-ink-950/60 backdrop-blur px-4 py-3 text-sm">
       <Lock className="h-4 w-4 shrink-0 text-stone-400" />
       <span className="text-stone-200">
         <strong className="font-semibold text-paper">{lockedCount} {lockedCount === 1 ? 'note' : 'notes'}</strong> locked ahead — keep reading to unlock!

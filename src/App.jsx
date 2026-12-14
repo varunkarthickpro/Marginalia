@@ -1,5 +1,8 @@
 import { useState } from 'react';
+import { useLenis } from 'lenis/react';
 import Header from './components/Header';
+import SmoothScroll from './components/SmoothScroll';
+import VantaBackdrop from './components/VantaBackdrop';
 import ReadingRoom from './components/ReadingRoom';
 import TropeLounges from './components/TropeLounges';
 import { useMarginalia } from './hooks/useMarginalia';
@@ -8,6 +11,12 @@ import { isLocalMode } from './api';
 export default function App() {
   const m = useMarginalia();
   const [tab, setTab] = useState('room');
+  const lenis = useLenis();
+
+  function switchTab(next) {
+    setTab(next);
+    lenis?.scrollTo(0, { immediate: true });
+  }
 
   async function handleReset() {
     if (window.confirm('Reset all demo data? Your added books, notes and progress will be cleared.')) {
@@ -16,8 +25,10 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen">
-      <Header tab={tab} onTab={setTab} onReset={handleReset} showReset={isLocalMode} />
+    <div id="top" className="relative min-h-screen">
+      <SmoothScroll />
+      <VantaBackdrop />
+      <Header tab={tab} onTab={switchTab} onReset={handleReset} showReset={isLocalMode} />
 
       <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
         {m.loading ? (
@@ -40,7 +51,7 @@ export default function App() {
         )}
       </main>
 
-      <footer className="border-t border-ink-800 py-6 text-center text-xs text-stone-600">
+      <footer className="border-t border-white/[0.06] py-6 text-center text-xs text-stone-600">
         Marginalia · notes unlock only when you reach them{isLocalMode && ' · demo data stored in your browser'}{!isLocalMode && ' · synced to the server'}
       </footer>
     </div>

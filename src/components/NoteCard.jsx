@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Eye, Flag, Globe, Lock, TriangleAlert } from 'lucide-react';
 import { avatarColor, fmtPct, timeAgo } from '../lib/format';
 import { moodStyle } from '../lib/moods';
+import SpotlightCard from './reactbits/SpotlightCard';
 
 /**
  * One margin note. Notes flagged as spoilers by 2+ readers are blurred until
@@ -13,11 +14,24 @@ export default function NoteCard({ note, isMine, isFresh, onFlag }) {
   const hidden = note.isFlaggedSpoiler && !revealed;
 
   return (
-    <article
-      className={`relative animate-rise rounded-2xl border bg-ink-900 p-5 transition ${
-        isFresh ? 'border-amber-400/40 shadow-[0_0_0_1px_rgba(251,191,36,.15)]' : 'border-ink-700'
-      }`}
+    <SpotlightCard
+      data-note-id={note.id}
+      className="note-card !rounded-2xl !p-0"
+      spotlightColor="#fbbf24"
+      intensity={0.16}
+      borderGlow={0.7}
+      spotlightSize={280}
+      style={{
+        '--spotlight-card-surface': 'rgba(16,18,23,0.82)',
+        '--spotlight-card-border': isFresh ? 'rgba(251,191,36,0.35)' : 'rgba(255,255,255,0.07)',
+      }}
     >
+    <article className="relative p-5 pl-6">
+      {/* margin rule: amber when the note sits just behind you */}
+      <span
+        className={`absolute bottom-5 left-0 top-5 w-[3px] rounded-r-full ${isFresh ? 'bg-amber-400 shadow-[0_0_12px_rgba(251,191,36,0.6)]' : 'bg-white/10'}`}
+        aria-hidden="true"
+      />
       <header className="flex flex-wrap items-center gap-2">
         <span className={`flex h-8 w-8 items-center justify-center rounded-full text-sm font-semibold ${avatarColor(note.username)}`} aria-hidden="true">
           {note.username[0]?.toUpperCase()}
@@ -72,5 +86,6 @@ export default function NoteCard({ note, isMine, isFresh, onFlag }) {
         </footer>
       )}
     </article>
+    </SpotlightCard>
   );
 }

@@ -37,7 +37,7 @@ export default function AddNoteForm({ progress, onSubmit }) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-2xl border border-ink-700 bg-ink-900 p-5 sm:p-6" aria-labelledby="compose-heading">
+    <form onSubmit={handleSubmit} className="rounded-2xl border border-white/[0.06] bg-ink-950/50 p-5 sm:p-6" aria-labelledby="compose-heading">
       <div className="flex items-center justify-between">
         <h2 id="compose-heading" className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">
           <NotebookPen className="h-4 w-4" /> Write in the margin
