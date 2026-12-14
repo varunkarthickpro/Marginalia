@@ -142,14 +142,14 @@ export default function MagicBook({ book, from, m, onClosed }) {
         .to(spread, { x: 0, duration: OPEN, ease: 'power2.inOut' }, 'open')
         .to(q('.mb-right-wrap'), { rotationY: -TILT, duration: OPEN, ease: 'power2.inOut' }, 'open')
         .to(q('.mb-spine-face'), { autoAlpha: 0, duration: 0.35 }, `open+=${OPEN * 0.25}`)
-        .to(q('.mb-right-content'), { autoAlpha: 1, duration: 0.6, ease: 'sine.out' }, `open+=${OPEN * 0.45}`)
+        .to(q('.mb-right-content'), { autoAlpha: 1, duration: 0.6, ease: 'sine.out' }, `open+=${OPEN * 0.6}`)
         .set(q('.mb-left-wrap'), { autoAlpha: 1 }, `open+=${OPEN * 0.55}`) // hidden under the cover's back by now
         .to(q('.mb-left-content'), { autoAlpha: 1, duration: 0.5, ease: 'sine.out' }, `open+=${OPEN * 0.9}`)
         .set(cover, { autoAlpha: 0 }, `open+=${OPEN}`)
         .to(q('.mb-close'), { autoAlpha: 1, duration: 0.4 }, `open+=${OPEN * 0.8}`)
         .add(() => {
           // very gentle levitation while you read
-          idleRef.current = gsap.to(lift, { y: -4, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, force3D: true });
+          idleRef.current = gsap.to([lift, q('.mb-ink')[0]], { y: -4, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, force3D: true });
         });
       tlRef.current = tl;
     },
@@ -165,7 +165,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
       onClosed();
       return;
     }
-    gsap.to(rootRef.current.querySelector('.mb-lift'), { y: 0, duration: 0.25, ease: 'sine.out', force3D: true });
+    gsap.to(rootRef.current.querySelectorAll('.mb-lift, .mb-ink'), { y: 0, duration: 0.25, ease: 'sine.out' });
     tl.eventCallback('onReverseComplete', onClosed);
     tl.timeScale(1.3).reverse();
   }
@@ -218,23 +218,14 @@ export default function MagicBook({ book, from, m, onClosed }) {
               <div className="mb-left-wrap preserve-3d absolute left-0 top-0 h-full" style={{ width: pageW }}>
                 {/* back board (leather) peeking out around the page block */}
                 <div className="absolute -bottom-3 -left-4 -top-3 right-0 rounded-l-lg" style={{ background: boardBg, transform: 'translateZ(-3px)' }} aria-hidden="true" />
-                <div className="mb-paper page-left-paper absolute inset-0 overflow-hidden rounded-l-md">
-                  <div className="mb-left-content thin-scroll h-full overflow-y-auto p-8 pr-12" data-lenis-prevent>
-                    {leftContent}
-                  </div>
-                </div>
+                <div className="page-left-paper absolute inset-0 rounded-l-md" aria-hidden="true" />
                 <PageEdges side="left" D={D} />
               </div>
             )}
 
             <div className="mb-right-wrap preserve-3d absolute right-0 top-0 h-full" style={{ width: pageW }}>
               <div className={`absolute -bottom-3 -right-4 -top-3 ${wide ? 'left-0 rounded-r-lg' : '-left-4 rounded-lg'}`} style={{ background: boardBg, transform: 'translateZ(-3px)' }} aria-hidden="true" />
-              <div className={`mb-paper ${wide ? 'page-right-paper rounded-r-md' : 'page-single-paper rounded-md'} absolute inset-0 overflow-hidden`}>
-                <div className="mb-right-content thin-scroll h-full overflow-y-auto p-6 sm:p-8 sm:pl-12" data-lenis-prevent>
-                  {!wide && <div className="mb-6">{leftContent}</div>}
-                  {rightContent}
-                </div>
-              </div>
+              <div className={`${wide ? 'page-right-paper rounded-r-md' : 'page-single-paper rounded-md'} absolute inset-0`} aria-hidden="true" />
               <PageEdges side="right" D={D} />
             </div>
 
@@ -284,6 +275,27 @@ export default function MagicBook({ book, from, m, onClosed }) {
               </div>
             </div>
           </div>
+          </div>
+        </div>
+
+        {/* Ink layer: the readable, scrollable content. It is flat (no 3D rotation) and sits
+            above the tilted paper, because Chrome can't scroll content inside rotated 3D layers. */}
+        <div className="mb-ink pointer-events-none absolute inset-0">
+          {wide && (
+            <div className="mb-paper pointer-events-auto absolute bottom-1 left-2 top-1 overflow-hidden rounded-l-md" style={{ width: pageW - 10 }}>
+              <div className="mb-left-content thin-scroll h-full overflow-y-auto p-8 pr-12" data-lenis-prevent>
+                {leftContent}
+              </div>
+            </div>
+          )}
+          <div
+            className={`mb-paper pointer-events-auto absolute bottom-1 top-1 overflow-hidden ${wide ? 'right-2 rounded-r-md' : 'left-1 right-1 rounded-md'}`}
+            style={wide ? { width: pageW - 10 } : undefined}
+          >
+            <div className="mb-right-content thin-scroll h-full overflow-y-auto p-6 sm:p-8 sm:pl-12" data-lenis-prevent>
+              {!wide && <div className="mb-6">{leftContent}</div>}
+              {rightContent}
+            </div>
           </div>
         </div>
       </div>
