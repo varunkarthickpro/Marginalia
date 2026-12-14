@@ -20,7 +20,7 @@ function paletteFor(book) {
 }
 
 export default function BookCover({ book, size = 'md' }) {
-  const dims = size === 'sm' ? 'w-10 h-14 p-1' : 'w-full aspect-[2/3] p-3';
+  const dims = size === 'sm' ? 'w-16 h-24 p-1' : 'w-full aspect-[2/3] p-3';
   return (
     <div
       className={`relative ${dims} shrink-0 overflow-hidden rounded-md bg-gradient-to-br ${paletteFor(book)} ring-1 ring-white/10 shadow-lg shadow-black/40`}

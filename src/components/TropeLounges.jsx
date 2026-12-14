@@ -63,15 +63,15 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
   const joined = active !== 'all' && myTropes.includes(active);
 
   return (
-    <div className="pt-12">
+    <div className="mx-auto max-w-6xl pb-24 pt-10">
       <div className="flex flex-col gap-1">
-        <h2 className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.2em] text-stone-400">
+        <h2 className="flex items-center gap-2 font-cinzel text-sm font-semibold uppercase tracking-[0.3em] text-amber-300">
           <Users className="h-4 w-4" /> Micro-Trope Lounges
         </h2>
         <SplitText
           tag="h1"
           text="Find readers who share your vibe."
-          className="font-serif text-4xl font-semibold leading-tight text-paper sm:text-5xl"
+          className="font-cinzel text-4xl font-semibold leading-tight text-amber-50 sm:text-5xl"
           textAlign="left"
           splitType="words"
           effect="blur"
@@ -79,7 +79,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
           trigger="load"
           hoverEffect="lift"
         />
-        <p className="text-sm text-stone-400">See what people in your niche are reading right now — and how far along they are. No spoilers, just company.</p>
+        <p className="mt-1 text-lg text-stone-200">See what people in your niche are reading right now — and how far along they are. No spoilers, just company.</p>
       </div>
 
       {/* Trope chips */}
@@ -90,8 +90,8 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/[0.06] bg-ink-950/50 px-4 py-3 backdrop-blur">
-        <p className="text-sm text-stone-300">
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200/15 bg-black/60 px-5 py-4">
+        <p className="text-base text-stone-100">
           {active === 'all' ? (
             <>Showing <strong className="text-paper">{shown.length}</strong> active readers across all lounges.</>
           ) : (
@@ -99,9 +99,9 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
           )}
         </p>
         <div className="flex items-center gap-2">
-          <label className="text-xs text-stone-400">
+          <label className="text-sm text-stone-200">
             Sort{' '}
-            <select value={sort} onChange={(e) => setSort(e.target.value)} className="ml-1 rounded-md border border-ink-700 bg-ink-950 px-2 py-1 text-xs text-paper focus:outline-none">
+            <select value={sort} onChange={(e) => setSort(e.target.value)} className="ml-1 rounded-md border border-amber-200/20 bg-black px-2 py-1.5 text-sm text-paper focus:outline-none">
               <option value="recent">Recently active</option>
               <option value="progress">Furthest along</option>
             </select>
@@ -109,7 +109,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
           {active !== 'all' && (
             <button
               onClick={() => toggleJoin(active)}
-              className={`inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-4 py-2 text-sm font-semibold transition ${
                 joined ? 'bg-ink-700 text-paper hover:bg-ink-600' : 'bg-amber-400 text-ink-950 hover:bg-amber-300'
               }`}
             >
@@ -126,7 +126,7 @@ export default function TropeLounges({ selectedBook, myProgress, refreshKey }) {
           <p className="mt-1 text-sm text-stone-500">Join it and you’ll be the first reader here.</p>
         </div>
       ) : (
-        <div ref={gridRef} className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div ref={gridRef} className="mt-6 grid gap-5 md:grid-cols-2">
           {shown.map((r) => (
             <ReaderCard key={r.id} reader={r} selectedBook={selectedBook} myProgress={myProgress} />
           ))}
@@ -142,13 +142,13 @@ function TropeChip({ label, count, active, joined, onClick }) {
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm ring-1 transition ${
-        active ? 'bg-amber-400/15 text-amber-200 ring-amber-400/40' : 'bg-ink-950/60 text-stone-300 ring-white/10 backdrop-blur hover:ring-white/20'
+      className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-base ring-1 transition ${
+        active ? 'bg-amber-400/15 text-amber-200 ring-amber-400/40' : 'bg-black/60 text-stone-100 ring-white/15 hover:ring-amber-300/40'
       }`}
     >
       {joined && <span className="h-1.5 w-1.5 rounded-full bg-amber-400" aria-label="joined" />}
       {label}
-      <span className="text-xs tabular-nums text-stone-500">{count}</span>
+      <span className="text-sm tabular-nums text-amber-200/70">{count}</span>
     </button>
   );
 }
@@ -159,48 +159,48 @@ function ReaderCard({ reader, selectedBook, myProgress }) {
 
   return (
     <SpotlightCard
-      className="reader-card !rounded-2xl !p-5"
+      className="reader-card !rounded-2xl !p-6"
       spotlightColor="#fbbf24"
       intensity={0.14}
       borderGlow={0.7}
       style={{
-        '--spotlight-card-surface': 'rgba(16,18,23,0.8)',
+        '--spotlight-card-surface': 'rgba(14,11,20,0.94)',
         '--spotlight-card-border': reader.isMe ? 'rgba(251,191,36,0.4)' : 'rgba(255,255,255,0.07)',
       }}
     >
     <article>
       <header className="flex items-center gap-3">
-        <span className={`flex h-9 w-9 items-center justify-center rounded-full text-sm font-semibold ${avatarColor(reader.username)}`} aria-hidden="true">
+        <span className={`flex h-12 w-12 items-center justify-center rounded-full text-lg font-semibold ${avatarColor(reader.username)}`} aria-hidden="true">
           {reader.username[0]?.toUpperCase()}
         </span>
         <div className="min-w-0">
-          <p className="truncate text-sm font-medium text-paper">{reader.isMe ? 'You' : reader.username}</p>
-          <p className="text-xs text-stone-500">active {timeAgo(reader.updatedAt)}</p>
+          <p className="truncate text-lg font-semibold text-paper">{reader.isMe ? 'You' : reader.username}</p>
+          <p className="text-sm text-stone-300">active {timeAgo(reader.updatedAt)}</p>
         </div>
       </header>
 
       {reader.book ? (
-        <div className="mt-4 flex items-center gap-3">
+        <div className="mt-5 flex items-center gap-4">
           <BookCover book={reader.book} size="sm" />
           <div className="min-w-0 flex-1">
-            <p className="truncate font-serif text-paper">{reader.book.title}</p>
-            <p className="truncate text-xs text-stone-400">{reader.book.author}</p>
+            <p className="font-serif text-2xl leading-tight text-amber-50">{reader.book.title}</p>
+            <p className="mt-1 text-base text-stone-300">{reader.book.author}</p>
           </div>
         </div>
       ) : (
-        <p className="mt-4 text-sm text-stone-500">Between books</p>
+        <p className="mt-4 text-base text-stone-300">Between books</p>
       )}
 
       <div className="mt-4">
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-stone-400">Progress</span>
+        <div className="flex items-center justify-between text-base">
+          <span className="text-stone-200">Progress</span>
           <span className="font-semibold tabular-nums text-amber-300">{fmtPct(reader.progress)}</span>
         </div>
-        <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-ink-700">
+        <div className="mt-2 h-2.5 overflow-hidden rounded-full bg-white/10">
           <div className="reader-bar h-full rounded-full bg-gradient-to-r from-amber-600 to-amber-300" style={{ width: `${reader.progress}%` }} />
         </div>
         {sameBook && (
-          <p className="mt-2 text-xs text-stone-400">
+          <p className="mt-2 text-sm text-stone-200">
             Same book as you ·{' '}
             {diff === 0 ? 'right beside you' : diff > 0 ? `${diff}% ahead` : `${Math.abs(diff)}% behind`}
           </p>
@@ -209,7 +209,7 @@ function ReaderCard({ reader, selectedBook, myProgress }) {
 
       <div className="mt-4 flex flex-wrap gap-1.5">
         {reader.tropes.map((t) => (
-          <span key={t} className="rounded-full bg-ink-800 px-2 py-0.5 text-[0.7rem] text-stone-300">{t}</span>
+          <span key={t} className="rounded-full bg-amber-400/10 px-3 py-1 text-sm text-amber-100 ring-1 ring-amber-300/20">{t}</span>
         ))}
       </div>
     </article>
