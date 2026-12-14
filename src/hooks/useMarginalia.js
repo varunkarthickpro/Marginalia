@@ -18,15 +18,20 @@ export function useMarginalia() {
   const [feedVersion, setFeedVersion] = useState(0); // bump to force a refetch
   const [justUnlocked, setJustUnlocked] = useState(null); // { count, key }
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
 
   // ── Initial load ────────────────────────────────────────────────
   const bootstrap = useCallback(async () => {
     setLoading(true);
-    const [session, bookList, prefs] = await Promise.all([
-      api.getSession(),
-      api.listBooks(),
-      api.getPrefs(),
-    ]);
+    setError(null);
+    let session, bookList, prefs;
+    try {
+      [session, bookList, prefs] = await Promise.all([api.getSession(), api.listBooks(), api.getPrefs()]);
+    } catch (err) {
+      setError(err.message || 'Could not reach the Marginalia server.');
+      setLoading(false);
+      return;
+    }
     setUser(session);
     setBooks(bookList);
     setProgressByBook(Object.fromEntries(bookList.map((b) => [b.id, b.myProgress ?? 0])));
@@ -50,7 +55,8 @@ export function useMarginalia() {
   useEffect(() => {
     if (!selectedBookId) return;
     let alive = true;
-    api.listNotes(selectedBookId, progress).then((result) => {
+    api.listNotes(selectedBookId, progress).catch(() => null).then((result) => {
+      if (!result) return;
       if (!alive) return; // ignore stale responses while dragging fast
       // Count notes from OTHER readers that just appeared because progress moved.
       const prev = prevVisibleIds.current;
@@ -73,14 +79,27 @@ export function useMarginalia() {
     api.updatePrefs({ selectedBookId: bookId });
   }, []);
 
+  // Saving progress is debounced so dragging the slider doesn't send a request per pixel.
+  // The feed itself updates instantly because listNotes receives the live percentage.
+  const pendingSave = useRef(null); // { bookId, value, timer }
+  const flushProgress = useCallback(() => {
+    const p = pendingSave.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pendingSave.current = null;
+    api.setProgress(p.bookId, p.value);
+  }, []);
+  useEffect(() => flushProgress, [selectedBookId, flushProgress]); // save before switching books / unmount
+
   const setProgress = useCallback(
     (pct) => {
       if (!selectedBookId) return;
       const value = roundPct(pct);
       setProgressByBook((p) => ({ ...p, [selectedBookId]: value }));
-      api.setProgress(selectedBookId, value);
+      if (pendingSave.current) clearTimeout(pendingSave.current.timer);
+      pendingSave.current = { bookId: selectedBookId, value, timer: setTimeout(flushProgress, 250) };
     },
-    [selectedBookId],
+    [selectedBookId, flushProgress],
   );
 
   const addBook = useCallback(async (data) => {
@@ -115,6 +134,8 @@ export function useMarginalia() {
 
   return {
     loading,
+    error,
+    retry: bootstrap,
     user,
     books,
     progressByBook,

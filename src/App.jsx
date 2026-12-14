@@ -22,6 +22,13 @@ export default function App() {
       <main className="mx-auto max-w-6xl px-4 pb-24 sm:px-6">
         {m.loading ? (
           <p className="pt-16 text-center text-stone-500">Opening your books…</p>
+        ) : m.error ? (
+          <div className="mx-auto mt-16 max-w-md rounded-2xl border border-rose-400/30 bg-rose-500/5 p-6 text-center">
+            <p className="font-serif text-xl text-paper">Can’t reach the Marginalia server</p>
+            <p className="mt-2 text-sm text-stone-400">{m.error}</p>
+            <p className="mt-2 text-xs text-stone-500">Is the API running? Try <code>npm run dev:full</code>.</p>
+            <button onClick={m.retry} className="mt-4 rounded-lg bg-amber-400 px-4 py-2 text-sm font-semibold text-ink-950 hover:bg-amber-300">Try again</button>
+          </div>
         ) : tab === 'room' ? (
           <ReadingRoom m={m} />
         ) : (
@@ -34,7 +41,7 @@ export default function App() {
       </main>
 
       <footer className="border-t border-ink-800 py-6 text-center text-xs text-stone-600">
-        Marginalia · notes unlock only when you reach them{isLocalMode && ' · demo data stored in your browser'}
+        Marginalia · notes unlock only when you reach them{isLocalMode && ' · demo data stored in your browser'}{!isLocalMode && ' · synced to the server'}
       </footer>
     </div>
   );

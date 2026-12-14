@@ -8,14 +8,38 @@ position.** Move your progress slider forward and notes unlock in real time.
 
 ## Run it
 
+### Option A — offline demo (no database)
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # production build in dist/
+npm run dev          # http://localhost:5173  — data lives in your browser's localStorage
+```
+Use the ↺ button in the header to reset the demo.
+
+### Option B — full stack (React + Express + PostgreSQL)
+```bash
+npm install
+docker compose up -d     # or use your own Postgres; set DATABASE_URL (see .env.example)
+npm run db:setup         # creates tables + loads the demo data (drops existing Marginalia tables!)
+npm run dev:full         # API on :4000 + web on :5173 (Vite proxies /api → API)
+```
+Open http://localhost:5173 — the footer says *“synced to the server”*.
+Progress, notes, flags, books and lounge memberships are now stored in Postgres.
+
+Test as a second reader (e.g. Anusha) in another browser/incognito window, from the dev-tools console:
+```js
+await fetch('/api/session', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: 'anusha' }) }); location.reload();
 ```
 
-It works immediately with seeded demo data stored in `localStorage`.
-Use the ↺ button in the header to reset the demo.
+### Production (one process)
+```bash
+npm run build:server     # builds the React app pointed at /api
+npm start                # Express serves the API and dist/ on PORT (default 4000)
+```
+
+### Tests
+```bash
+npm run test:api         # 12 API tests against a real Postgres (resets the DB to the seed)
+```
 
 ## Try this first
 1. **Project Hail Mary** opens at 20%: 4 notes visible, banner says *“10 notes locked ahead”*.
@@ -52,16 +76,24 @@ src/
   components/         # Header, BookShelf, BookCover, AddBookModal, ProgressController,
                       # LockedBanner, NotesFeed, NoteCard, AddNoteForm, UnlockToast,
                       # ReadingRoom, TropeLounges
-docs/API.md           # REST contract for the backend
-server/schema.sql     # PostgreSQL schema + gating query
+server/
+  app.js              # Express routes — gating happens in SQL
+  index.js            # starts the API (and serves dist/ when built)
+  db.js               # pg Pool (DATABASE_URL)
+  setup.js            # schema + demo seed loader (npm run db:setup)
+  schema.sql          # PostgreSQL schema
+  test/api.test.js    # node:test API tests
+docs/API.md           # REST contract
+docker-compose.yml    # local Postgres 16
 ```
 
-## Plugging in a backend
-1. Implement the endpoints in `docs/API.md` (schema in `server/schema.sql`).
-2. Enforce gating on the server so locked note text never reaches the client.
-3. Create `.env.local` with `VITE_API_URL=http://localhost:4000/api` and restart `npm run dev`.
+## How the backend plugs in
+Components only call `api.*` (`src/api/index.js`). If `VITE_API_URL` is set, those calls go to the
+REST API (`httpAdapter`); otherwise to localStorage (`localAdapter`). Both return identical shapes,
+so no UI code changes between modes. The server never selects locked note text — only a count and
+the next unlock position.
 
-No UI changes are needed — components only call `api.*`.
+Not production-ready yet: sessions are a demo cookie with no password. Add real auth before deploying publicly.
 
 ## Tech
-React 19 · Vite · Tailwind CSS 3 · lucide-react · localStorage
+React 19 · Vite · Tailwind CSS 3 · lucide-react · Express 5 · PostgreSQL 16 (pg) · localStorage fallback
