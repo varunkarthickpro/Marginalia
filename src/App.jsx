@@ -35,7 +35,7 @@ export default function App() {
       <FloatingCandles />
       <Header tab={tab} onTab={switchTab} onReset={handleReset} showReset={isLocalMode} />
 
-      <main className="relative mx-auto max-w-6xl px-3 sm:px-6">
+      <main className="relative mx-auto w-full px-3 sm:px-6 lg:px-10">
         <MagicLogo />
         {m.loading ? (
           <p className="pt-16 text-center font-serif italic text-amber-100/50">Lighting the candles…</p>

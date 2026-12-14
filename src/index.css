@@ -111,3 +111,14 @@ html.wand-cursor textarea {
 @media (prefers-reduced-motion: reduce) {
   .starfield, .flame, .gold-shimmer { animation: none; }
 }
+
+/* ---------- Reading size inside the open book ---------- */
+.book-content .text-xs { font-size: 0.9rem; line-height: 1.35rem; }
+.book-content .text-sm { font-size: 1.05rem; line-height: 1.6rem; }
+.book-content .text-\[0\.65rem\], .book-content .text-\[0\.7rem\] { font-size: 0.8rem; }
+.book-content article .font-serif { font-size: 1.4rem; line-height: 1.95rem; }       /* note text */
+.book-content textarea { font-size: 1.25rem !important; line-height: 1.8rem; }      /* quill */
+.book-content #feed-heading { font-size: 2rem; }
+.book-content p[aria-live] { font-size: 5rem; }                                      /* big % */
+.book-content article .h-8.w-8 { width: 2.4rem; height: 2.4rem; font-size: 1.05rem; } /* avatars */
+.book-content svg.h-3, .book-content svg.h-3\.5 { width: 1rem; height: 1rem; }

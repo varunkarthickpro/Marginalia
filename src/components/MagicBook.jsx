@@ -13,8 +13,8 @@ import { coverUrl, findCoverId } from '../lib/openLibrary';
 /** Measures the open spread for this screen. Narrow screens get a single page. */
 function measure() {
   const wide = window.innerWidth >= 900;
-  const W = wide ? Math.min(1180, window.innerWidth * 0.94) : window.innerWidth * 0.94;
-  const H = Math.min(780, window.innerHeight * 0.9);
+  const W = wide ? Math.min(1480, window.innerWidth * 0.96) : window.innerWidth * 0.96;
+  const H = Math.min(900, window.innerHeight * 0.92);
   return { wide, W, H, pageW: wide ? W / 2 : W };
 }
 
@@ -137,11 +137,11 @@ export default function MagicBook({ book, from, m, onClosed }) {
   const leftContent = (
     <div className="space-y-5">
       <header className="flex items-start gap-4">
-        {coverId && <img src={coverUrl(coverId, 'M')} alt="" className="hidden h-24 w-16 shrink-0 rounded-sm object-cover shadow-lg ring-1 ring-amber-200/20 sm:block" />}
+        {coverId && <img src={coverUrl(coverId, 'M')} alt="" className="hidden h-32 w-[5.5rem] shrink-0 rounded-sm object-cover shadow-lg ring-1 ring-amber-200/20 sm:block" />}
         <div className="min-w-0">
           <p className="font-cinzel text-[0.65rem] uppercase tracking-[0.35em] text-amber-300/80">The margins of</p>
-          <h2 className="mt-1 font-cinzel text-2xl font-semibold leading-tight text-amber-50 sm:text-3xl">{book.title}</h2>
-          <p className="mt-1 font-serif italic text-stone-400">
+          <h2 className="mt-1 font-cinzel text-3xl font-semibold leading-tight text-amber-50 sm:text-4xl">{book.title}</h2>
+          <p className="mt-1 font-serif text-xl italic text-stone-400">
             {book.author} · {book.totalPages} pages
           </p>
         </div>
@@ -161,7 +161,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
   const pageBase = 'absolute top-0 h-full overflow-hidden page-paper shadow-[inset_0_0_60px_rgba(0,0,0,0.55)]';
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${book.title} — margins`}>
+    <div ref={rootRef} className="book-content fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${book.title} — margins`}>
       <div className="mb-backdrop absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,14,30,0.75),rgba(3,3,8,0.92))] opacity-0 backdrop-blur-[3px]" onClick={close} />
 
       <div className="mb-stage absolute left-1/2 top-1/2" style={{ width: W, height: H, perspective: 2600 }}>
@@ -172,7 +172,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
 
             {wide && (
               <div className={`mb-left-page ${pageBase} left-0 rounded-l-xl border-r border-black/40`} style={{ width: pageW }}>
-                <div className="mb-left-content thin-scroll h-full overflow-y-auto p-7 pr-9" data-lenis-prevent>
+                <div className="mb-left-content thin-scroll h-full overflow-y-auto p-8 pr-10" data-lenis-prevent>
                   {leftContent}
                 </div>
                 <div className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-black/50 to-transparent" aria-hidden="true" />
@@ -180,7 +180,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
             )}
 
             <div className={`${pageBase} right-0 ${wide ? 'rounded-r-xl' : 'rounded-xl'}`} style={{ width: pageW }}>
-              <div className="mb-right-content thin-scroll h-full overflow-y-auto p-5 sm:p-7 sm:pl-9" data-lenis-prevent>
+              <div className="mb-right-content thin-scroll h-full overflow-y-auto p-5 sm:p-8 sm:pl-10" data-lenis-prevent>
                 {!wide && <div className="mb-6">{leftContent}</div>}
                 {rightContent}
               </div>
