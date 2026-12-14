@@ -6,6 +6,12 @@ position.** Move your progress slider forward and notes unlock in real time.
 
 ![Dark mode, React + Tailwind](https://img.shields.io/badge/React-19-61dafb) ![Tailwind](https://img.shields.io/badge/Tailwind-3-38bdf8)
 
+### 🔗 Live website: **[varunkarthickpro.github.io/Marginalia](https://varunkarthickpro.github.io/Marginalia/)**
+
+**Winter Break project** — Varun Karthick K (2023BIFT07AED014) · Anusha K (2023BIFT07AED023) · Humaira Fraziyaa (2023BIFT07AED029)
+
+📄 Presentation: [`docs/MarginaliaPPT.pptx`](docs/MarginaliaPPT.pptx) · Report: [`docs/MarginaliaReport.docx`](docs/MarginaliaReport.docx)
+
 ## Run it
 
 ### Option A — offline demo (no database)
