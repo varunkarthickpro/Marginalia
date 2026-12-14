@@ -42,8 +42,23 @@ export default function VantaBackdrop() {
         /* no WebGL — the CSS gradient below stays visible */
       }
     }).catch(() => {});
+    // Pause the fog while a book is open — frees the GPU for a perfectly smooth flight.
+    let paused = false;
+    const onBg = (e) => {
+      if (!effect) return;
+      if (e.detail?.paused && !paused) {
+        paused = true;
+        cancelAnimationFrame(effect.req);
+        effect.req = null;
+      } else if (!e.detail?.paused && paused) {
+        paused = false;
+        effect.animationLoop();
+      }
+    };
+    window.addEventListener('marginalia:background', onBg);
     return () => {
       cancelled = true;
+      window.removeEventListener('marginalia:background', onBg);
       effect?.destroy();
     };
   }, []);

@@ -30,7 +30,7 @@ export default function MagicLogo() {
 
       // Occasional sparks from a random letter
       const id = setInterval(() => {
-        if (document.hidden || !ref.current) return;
+        if (document.hidden || !ref.current || document.documentElement.dataset.bookOpen) return;
         const c = chars[(Math.random() * chars.length) | 0];
         const r = c.getBoundingClientRect();
         if (r.bottom < 0 || r.top > innerHeight) return;

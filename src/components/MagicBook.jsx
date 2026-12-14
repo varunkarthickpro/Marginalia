@@ -49,10 +49,20 @@ export default function MagicBook({ book, from, m, onClosed }) {
     return () => lenis?.start();
   }, [lenis]);
 
+  // Pause background effects while the book is open, and mark the page so the logo stops casting sparks.
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent('marginalia:background', { detail: { paused: true } }));
+    document.documentElement.dataset.bookOpen = 'true';
+    return () => {
+      window.dispatchEvent(new CustomEvent('marginalia:background', { detail: { paused: false } }));
+      delete document.documentElement.dataset.bookOpen;
+    };
+  }, []);
+
   useGSAP(
     () => {
       const q = gsap.utils.selector(rootRef);
-      const [stage, fly, spread, cover, backdrop] = ['.mb-stage', '.mb-fly', '.mb-spread', '.mb-cover', '.mb-backdrop'].map((s) => q(s)[0]);
+      const [stage, fly, lift, spread, cover, backdrop] = ['.mb-stage', '.mb-fly', '.mb-lift', '.mb-spread', '.mb-cover', '.mb-backdrop'].map((s) => q(s)[0]);
       const shift = wide ? -pageW / 2 : 0;
 
       // Where the spine sits now, relative to the screen centre.
@@ -61,9 +71,9 @@ export default function MagicBook({ book, from, m, onClosed }) {
       const s0 = Math.max(0.12, from.height / H);
 
       gsap.set(stage, { xPercent: -50, yPercent: -50 });
-      gsap.set(spread, { x: shift });
-      gsap.set(q('.mb-left-page, .mb-left-content, .mb-right-content'), { autoAlpha: 0 });
-      gsap.set(q('.mb-close'), { autoAlpha: 0 });
+      gsap.set(spread, { x: shift, force3D: true });
+      gsap.set(cover, { rotationY: 0, z: 2, force3D: true });
+      gsap.set(q('.mb-left-page, .mb-left-content, .mb-right-content, .mb-close'), { autoAlpha: 0 });
 
       if (prefersReducedMotion()) {
         gsap.set(fly, { x: 0, y: 0, scale: 1, rotationY: 0 });
@@ -75,37 +85,45 @@ export default function MagicBook({ book, from, m, onClosed }) {
         return;
       }
 
+      // Sparkle trail computed from GSAP's own values — no layout reads during the flight.
       let frame = 0;
       const trail = () => {
-        if (frame++ % 2) return;
-        const r = fly.getBoundingClientRect();
-        castSparkles(r.left + r.width / 2, r.top + r.height / 2, 3, { spread: 2.2, up: 0.4, life: 1.1 });
+        if (frame++ % 3) return;
+        const x = window.innerWidth / 2 + gsap.getProperty(fly, 'x') + (wide ? 0 : 0);
+        const y = window.innerHeight / 2 + gsap.getProperty(fly, 'y') + gsap.getProperty(lift, 'y');
+        castSparkles(x, y, 2, { spread: 1.6, up: 0.3, life: 0.9 });
       };
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.inOut' } });
-      tl.to(backdrop, { opacity: 1, duration: 0.9, ease: 'power1.out' }, 0)
-        // 1. rises out of the shelf, still edge-on like a spine
+      const FLIGHT = 1.35;
+      const OPEN = 1.35;
+      const tl = gsap.timeline({ defaults: { force3D: true } });
+
+      tl.set(fly, { willChange: 'transform' })
+        .to(backdrop, { opacity: 1, duration: 0.8, ease: 'sine.out' }, 0)
+        // One continuous flight: from the spine (edge-on) to the centre, turning its cover to you…
         .fromTo(
           fly,
-          { x: sx, y: sy, scale: s0, rotationY: 82, rotationZ: 0, opacity: 1 },
-          { y: sy - 90, scale: s0 * 1.2, rotationY: 70, rotationZ: -6, duration: 0.6, ease: 'power2.out', onUpdate: trail },
+          { x: sx, y: sy, scale: s0, rotationY: 84 },
+          { x: 0, y: 0, scale: 1, rotationY: 0, duration: FLIGHT, ease: 'power3.inOut', onUpdate: trail },
           0,
         )
-        // 2. floats to the centre and turns its cover towards you
-        .to(fly, { x: 0, y: 0, scale: 1, rotationY: 0, rotationZ: 0, duration: 1.15, onUpdate: trail })
-        .add(() => castSparkles(window.innerWidth / 2, window.innerHeight / 2, 70, { spread: 5, up: 1.2 }))
-        // 3. the cover swings open
-        .to(cover, { rotationY: -180, duration: 1.2, ease: 'power2.inOut' }, '+=0.12')
-        .to(spread, { x: 0, duration: 1.2, ease: 'power2.inOut' }, '<')
-        .to(q('.mb-right-content'), { autoAlpha: 1, duration: 0.5 }, '<0.55')
-        .set(q('.mb-left-page'), { autoAlpha: 1 }, '<0.6') // appears once the cover has swung past it
-        .set(cover, { autoAlpha: wide ? 1 : 0 })
-        .to(q('.mb-left-content'), { autoAlpha: 1, duration: 0.45 })
-        .set(cover, { autoAlpha: 0 })
-        .to(q('.mb-close'), { autoAlpha: 1, duration: 0.3 }, '<')
+        // …while it arcs up out of the shelf and settles (a separate layer, so the path is a smooth curve).
+        .fromTo(lift, { y: 0 }, { y: -110, duration: FLIGHT * 0.45, ease: 'sine.out' }, 0)
+        .to(lift, { y: 0, duration: FLIGHT * 0.55, ease: 'sine.inOut' }, FLIGHT * 0.45)
+        .set(fly, { willChange: 'auto' }) // re-rasterise at full size so the cover is crisp
+        .add(() => castSparkles(window.innerWidth / 2, window.innerHeight / 2, 50, { spread: 4.5, up: 1.1 }), FLIGHT - 0.1)
+        // The cover swings open as the flight finishes — no pause between the two.
+        .addLabel('open', FLIGHT - 0.18)
+        .to(cover, { rotationY: -180, duration: OPEN, ease: 'power2.inOut' }, 'open')
+        .to(spread, { x: 0, duration: OPEN, ease: 'power2.inOut' }, 'open')
+        .to(q('.mb-right-content'), { autoAlpha: 1, duration: 0.6, ease: 'sine.out' }, `open+=${OPEN * 0.45}`)
+        .set(q('.mb-left-page'), { autoAlpha: 1 }, `open+=${OPEN * 0.55}`) // hidden under the cover's back by now
+        .to(q('.mb-left-content'), { autoAlpha: 1, duration: 0.5, ease: 'sine.out' }, `open+=${OPEN * 0.9}`)
+        .set(cover, { autoAlpha: 0 }, `open+=${OPEN}`)
+        .to(q('.mb-close'), { autoAlpha: 1, duration: 0.4 }, `open+=${OPEN * 0.8}`)
         .add(() => {
-          // gentle levitation while you read
-          idleRef.current = gsap.to(fly, { y: -4, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+          // very gentle levitation while you read
+          idleRef.current = gsap.to(lift, { y: -4, duration: 3, ease: 'sine.inOut', yoyo: true, repeat: -1, force3D: true });
         });
       tlRef.current = tl;
     },
@@ -121,9 +139,9 @@ export default function MagicBook({ book, from, m, onClosed }) {
       onClosed();
       return;
     }
-    gsap.set(rootRef.current.querySelector('.mb-fly'), { y: 0 });
+    gsap.to(rootRef.current.querySelector('.mb-lift'), { y: 0, duration: 0.25, ease: 'sine.out', force3D: true });
     tl.eventCallback('onReverseComplete', onClosed);
-    tl.timeScale(1.6).reverse();
+    tl.timeScale(1.3).reverse();
   }
 
   useEffect(() => {
@@ -162,13 +180,12 @@ export default function MagicBook({ book, from, m, onClosed }) {
 
   return (
     <div ref={rootRef} className="book-content fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label={`${book.title} — margins`}>
-      <div className="mb-backdrop absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(20,14,30,0.75),rgba(3,3,8,0.92))] opacity-0 backdrop-blur-[3px]" onClick={close} />
+      <div className="mb-backdrop absolute inset-0 bg-[radial-gradient(ellipse_at_center,rgba(60,40,15,0.55)_0%,rgba(14,10,22,0.9)_45%,rgba(3,3,8,0.97)_100%)] opacity-0" onClick={close} />
 
       <div className="mb-stage absolute left-1/2 top-1/2" style={{ width: W, height: H, perspective: 2600 }}>
-        <div className="mb-fly preserve-3d relative h-full w-full will-change-transform">
+        <div className="mb-fly preserve-3d relative h-full w-full">
+          <div className="mb-lift preserve-3d absolute inset-0">
           <div className="mb-spread preserve-3d absolute inset-0">
-            {/* glow under the book */}
-            <div className="pointer-events-none absolute -inset-10 rounded-[40px] bg-amber-400/10 blur-3xl" aria-hidden="true" />
 
             {wide && (
               <div className={`mb-left-page ${pageBase} left-0 rounded-l-xl border-r border-black/40`} style={{ width: pageW }}>
@@ -188,7 +205,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
             </div>
 
             {/* The cover: front = tooled leather, back = endpaper */}
-            <div className="mb-cover preserve-3d absolute right-0 top-0 h-full" style={{ width: pageW, transformOrigin: '0% 50%', transform: 'translateZ(2px)' }}>
+            <div className="mb-cover preserve-3d absolute right-0 top-0 h-full" style={{ width: pageW, transformOrigin: '0% 50%' }}>
               <div
                 className="backface-hidden absolute inset-0 flex flex-col items-center justify-center overflow-hidden rounded-r-xl p-8 text-center shadow-[0_30px_80px_rgba(0,0,0,0.7)]"
                 style={{ background: `radial-gradient(ellipse at 40% 30%, ${light} 0%, ${base} 45%, ${edge} 100%)` }}
@@ -202,6 +219,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
                   <img
                     src={coverUrl(coverId, 'L')}
                     alt=""
+                    decoding="async"
                     className="mb-6 max-h-[45%] rounded-[40%_40%_6px_6px] border-4 border-amber-300/50 object-cover shadow-2xl"
                   />
                 ) : (
@@ -221,6 +239,7 @@ export default function MagicBook({ book, from, m, onClosed }) {
                 </div>
               </div>
             </div>
+          </div>
           </div>
         </div>
       </div>

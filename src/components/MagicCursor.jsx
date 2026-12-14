@@ -19,8 +19,9 @@ function makeSprite() {
 }
 
 /**
- * The wand: a custom cursor (see .wand-cursor in index.css) plus a canvas of
- * golden sparks that trail the wand tip and burst on every click.
+ * A golden cursor (see .gold-cursor in index.css) plus a canvas that bursts
+ * into golden sparkles on every click. Also renders sparkles cast by other
+ * components (the flying book, the logo).
  */
 export default function MagicCursor() {
   const canvasRef = useRef(null);
@@ -28,7 +29,7 @@ export default function MagicCursor() {
   useEffect(() => {
     const reduce = prefersReducedMotion();
     const finePointer = window.matchMedia('(pointer: fine)').matches;
-    if (finePointer) document.documentElement.classList.add('wand-cursor');
+    if (finePointer) document.documentElement.classList.add('gold-cursor');
 
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
@@ -120,30 +121,18 @@ export default function MagicCursor() {
       if (!raf) ctx.clearRect(0, 0, innerWidth, innerHeight);
     }
 
-    // Trail: a few sparks per move, scaled by speed. The wand tip is the cursor hotspot.
-    let lx = 0;
-    let ly = 0;
-    const onMove = (e) => {
-      if (e.pointerType !== 'mouse') return;
-      const d = Math.hypot(e.clientX - lx, e.clientY - ly);
-      lx = e.clientX;
-      ly = e.clientY;
-      const n = Math.min(4, Math.floor(d / 9));
-      if (n > 0) spawn(e.clientX, e.clientY, n, { spread: 0.9, up: 0.2, life: 0.8 });
-    };
+    // Sparkles only when you click (no trail while moving).
     const onDown = (e) => spawn(e.clientX, e.clientY, 22, { spread: 3.4, up: 1 });
 
     const unregister = registerSparkleEmitter((x, y, n, o) => spawn(x, y, n, o));
-    window.addEventListener('pointermove', onMove, { passive: true });
     window.addEventListener('pointerdown', onDown, { passive: true });
     window.addEventListener('resize', resize);
     return () => {
       unregister();
       cancelAnimationFrame(raf);
-      window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerdown', onDown);
       window.removeEventListener('resize', resize);
-      document.documentElement.classList.remove('wand-cursor');
+      document.documentElement.classList.remove('gold-cursor');
     };
   }, []);
 
